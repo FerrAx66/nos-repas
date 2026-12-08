@@ -19,7 +19,8 @@ async function propose(days,prefs){
   const nNew=days.length>1?(prefs.txt?7:5):(prefs.txt?3:2);
   const prompt=`Tu es diététicien du sport. Un couple qui fait de la musculation mange les mêmes plats : chaque repas est cuisiné pour deux, une portion chacun.
 Cible par personne et par jour : ${CIBLE.kcal} kcal et ${CIBLE.prot} g de protéines. Approche-la au mieux chaque jour (à ±10 %), en répartissant les protéines sur tous les repas et collations ; les collations font plutôt 200 à 350 kcal.
-Créneaux par jour : pdej (petit-déjeuner, plutôt 400 à 600 kcal, privilégie les recettes étiquetées Petit-déj), matin (collation), midi (repas), gouter (collation), soir (repas). Les clés sont "Jour|créneau".
+Créneaux par jour : pdej (petit-déjeuner, plutôt 400 à 600 kcal), matin (collation), midi (repas), gouter (collation), soir (repas). Les clés sont "Jour|créneau".
+RÈGLE STRICTE sur les étiquettes (champ tags) : pour pdej, choisis UNIQUEMENT une recette étiquetée "Petit-déj" ; pour matin et gouter, UNIQUEMENT une recette étiquetée "Collation" ; pour midi et soir, JAMAIS une recette étiquetée "Petit-déj" ou "Collation". S'il n'y a pas assez de recettes adaptées, crée-en une nouvelle avec la bonne étiquette plutôt que d'enfreindre la règle.
 ${prefs.txt?'Envies du couple (elles priment sur le reste ; si aucune recette disponible ne correspond, crée-en une adaptée) : '+prefs.txt+'\n':''}${(()=>{const o={};for(const d of days)if(notes[d])o[JOURS[d]]=notes[d];return Object.keys(o).length?'Notes du couple pour ces jours (adapte les plats en conséquence : sport → plus de protéines et de glucides autour de la séance, resto ou repas dehors → laisse le créneau concerné vide avec null, soirée chargée → plat rapide ou reste) : '+JSON.stringify(o)+'\n':''})()}${avoid.length?'Le couple veut changer cette journée : propose d’autres plats que ceux-ci : '+JSON.stringify(avoid)+'\n':''}${lastTxt}Déjà prévus (à garder, compte-les dans les totaux) : ${JSON.stringify(fixed)}
 Créneaux à remplir : ${JSON.stringify(empty)}
 Recettes disponibles (valeurs par portion) : ${JSON.stringify(lib)}
@@ -29,12 +30,12 @@ Réponds UNIQUEMENT en JSON : {"choix":{"<Jour|créneau>":{"id":"id d'une recett
   try{
     const o=await S.json(prompt,{signal:askCtl.signal,modelTier:'complex'});
     const ch=o&&o.choix;if(!ch||typeof ch!=='object')throw {code:'bad'};
-    const items=[],news={};
+    const items=[],news={};let dropped=0;
     for(const k of empty){const c=ch[k];if(!c||typeof c!=='object')continue;const [jn,m]=k.split('|'),d=JOURS.indexOf(jn);if(d<0||!REPAS.some(x=>x[0]===m))continue;
-      if(c.id&&rec(c.id))items.push({d,m,id:c.id,reste:!!c.reste});
-      else if(c.nouvelle){try{const nr=cleanRecipe(c.nouvelle,null),nk=norm(nr.nom);if(!news[nk]){if(Object.keys(news).length>=nNew)continue;news[nk]=nr}items.push({d,m,nk,reste:!!c.reste})}catch(e){}}}
+      if(c.id&&rec(c.id)){if(!slotOk(rec(c.id),m)){dropped++;continue}items.push({d,m,id:c.id,reste:!!c.reste})}
+      else if(c.nouvelle){try{const nr=cleanRecipe(c.nouvelle,null),nk=norm(nr.nom);if(SLOTTAG[m]){if(!nr.tags.includes(SLOTTAG[m]))nr.tags=[SLOTTAG[m],...nr.tags].slice(0,4)}else nr.tags=nr.tags.filter(t=>t!=='Petit-déj'&&t!=='Collation');if(!news[nk]){if(Object.keys(news).length>=nNew)continue;news[nk]=nr}items.push({d,m,nk,reste:!!c.reste})}catch(e){}}}
     if(!items.length)throw {code:'bad'};
-    pend={items,news,days,prefs,comment:String(o.commentaire||'').slice(0,700)};drawPend();
+    pend={items,news,days,prefs,dropped,comment:String(o.commentaire||'').slice(0,700)};drawPend();
   }catch(e){const st=$('#pst');if(st)st.textContent=errMsg(e)}
 }
 function pendNut(it){const r=it.id?rec(it.id):pend.news[it.nk];return r&&r.nutri}
@@ -43,7 +44,7 @@ function drawPend(){
   const html=Object.keys(byDay).sort((a,b)=>a-b).map(d=>{const t=jour(+d);for(const it of byDay[d]){const nu=pendNut(it);if(nu){t.kcal+=+nu.kcal||0;t.prot+=+nu.prot||0}}
     return `<div class="pv"><div class="pv-h"><b>${JOURS[d]}</b><span>${fmtI(t.kcal)} kcal · ${fmtI(t.prot)} g prot.</span></div>${REPAS.map(([m,lab])=>{const it=byDay[d].find(x=>x.m===m);if(!it)return '';const r=it.id?rec(it.id):P.news[it.nk],nu=pendNut(it);
       return `<div class="pv-r"><i>${lab}</i><span>${esc(r.nom)}${it.id?'':' <b class="nw">nouvelle</b>'}${it.reste?' <b class="rb">reste</b>':''}</span><small>${nu?fmtI(nu.kcal)+' kcal · '+fmtI(nu.prot)+' g':''}</small></div>`}).join('')}</div>`}).join('');
-  open(`<h2>Proposition de Claude</h2>${P.comment?`<p class="note">${esc(P.comment)}</p>`:''}<div class="pvl">${html}</div><p class="hint">Rien n’est encore enregistré. Totaux par personne, avec les repas déjà prévus.</p>
+  open(`<h2>Proposition de Claude</h2>${P.comment?`<p class="note">${esc(P.comment)}</p>`:''}${P.dropped?`<p class="note warn">${P.dropped} créneau${P.dropped>1?'x laissés':' laissé'} vide${P.dropped>1?'s':''} : Claude avait choisi un plat qui ne correspond pas au créneau (étiquettes Petit-déj ou Collation). Remplis-${P.dropped>1?'les':'le'} à la main ou demande une autre proposition.</p>`:''}<div class="pvl">${html}</div><p class="hint">Rien n’est encore enregistré. Totaux par personne, avec les repas déjà prévus.</p>
   <div class="row"><button class="btn g" data-a="close">Annuler</button><button class="btn g" data-a="pagain">Autre proposition</button><button class="btn" data-a="pok">Valider</button></div>`,'fw');
 }
 async function applyPend(){

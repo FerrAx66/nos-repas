@@ -9,13 +9,16 @@ const MI=Object.fromEntries(REPAS.map(([m],i)=>[m,i]));
 let CIBLE={kcal:2200,prot:140};let placard=new Set();
 const AVIS={fav:'On adore',ok:'Bien',bof:'Bof'};
 const TAGS=['Rapide','Végé','Collation','Petit-déj','Batch cooking','Riche en protéines','Dessert'];
+/* créneaux réservés : petit-déj et collations n'acceptent que les recettes étiquetées ; midi et soir les refusent */
+const SLOTTAG={pdej:'Petit-déj',matin:'Collation',gouter:'Collation'};
+const slotOk=(r,m)=>{const t=(r&&r.tags)||[],need=SLOTTAG[m];return need?t.includes(need):!t.includes('Petit-déj')&&!t.includes('Collation')};
 function slotNut(s){const r=s&&s.recetteId&&rec(s.recetteId);if(r&&r.nutri)return r.nutri;if(s&&!s.recetteId&&(s.kcal||s.prot))return {kcal:+s.kcal||0,prot:+s.prot||0,gluc:0,lip:0};return null}
 /* imprévu : un extra « à la place de » un repas prévu remplace ce repas (kcal, courses) */
 const repOf=(d,m)=>(hors[d]||[]).find(x=>x.remplace===m);
 function jour(d){const t={kcal:0,prot:0};for(const [m] of REPAS){if(repOf(d,m))continue;const nu=slotNut(plan[d+'_'+m]);if(nu){t.kcal+=+nu.kcal||0;t.prot+=+nu.prot||0}}for(const x of hors[d]||[]){t.kcal+=+x.kcal||0;t.prot+=+x.prot||0}return t}
 const firstIco=r=>thumb(r,'mi');
 const SCHEMA=`{"nom":"nom court et appétissant","portions":"2","temps":"35 min","tags":["Rapide"],"ingredients":[{"qte":"200","unite":"g","nom":"farine","illu":"farine"}],"etapes":["étape courte et claire, avec la durée si besoin (ex. cuire 20 min)"],"notes":"une astuce en une phrase","nutri":{"kcal":520,"prot":38,"gluc":55,"lip":14}}`;
-const RULES=`Règles : ingrédients courants de supermarché français ; unités métriques courtes (g, kg, ml, cl, l, c. à s., c. à c., pincée) ou unite vide pour un élément compté (ex. qte "2", unite "", nom "oignon") ; nom de l'ingrédient au singulier, sans la quantité ; qte en chiffres ou vide ; "illu" = la clé d'illustration la plus proche parmi [${ILLU.join(', ')}] ou "" si aucune ne correspond ; "tags" = 0 à 3 étiquettes parmi [${TAGS.join(', ')}] ; 3 à 8 étapes ; "nutri" = valeurs PAR PORTION (kcal, protéines, glucides, lipides en grammes), estimées à partir des quantités avec des valeurs de référence type table Ciqual, nombres entiers.`;
+const RULES=`Règles : ingrédients courants de supermarché français ; unités métriques courtes (g, kg, ml, cl, l, c. à s., c. à c., pincée) ou unite vide pour un élément compté (ex. qte "2", unite "", nom "oignon") ; nom de l'ingrédient au singulier, sans la quantité ; qte en chiffres ou vide ; "illu" = la clé d'illustration la plus proche parmi [${ILLU.join(', ')}] ou "" si aucune ne correspond ; "tags" = 0 à 3 étiquettes parmi [${TAGS.join(', ')}] ; 3 à 8 étapes ; "nutri" = valeurs PAR PORTION (kcal, protéines, glucides, lipides en grammes), estimées à partir des quantités avec des valeurs de référence type table Ciqual, nombres entiers. Mets toujours l'étiquette "Petit-déj" à un petit-déjeuner et "Collation" à une collation (en-cas de 150 à 400 kcal), et jamais ces deux étiquettes à un plat principal de midi ou du soir.`;
 function cleanRecipe(o,base){
   if(!o||typeof o!=='object'||!o.nom)throw {code:'bad'};
   const str=x=>String(x??'').trim().slice(0,200),nb=x=>Math.max(0,Math.round(+x||0)),hx=x=>/^#[0-9a-f]{6}$/i.test(x||'')?x:'';
