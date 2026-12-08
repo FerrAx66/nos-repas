@@ -14,7 +14,8 @@ async function propose(days,prefs){
   askCtl=new AbortController();
   let lastTxt='';if(prefs.last&&db){try{const q2=await db.collection('planning').where('week','==',key(addD(week,-7))).get(),o2={};for(const x of q2.docs){const v=x.data(),r=v&&v.recetteId&&rec(v.recetteId);if(r)o2[JOURS[v.day]+'|'+v.meal]={id:r.id,plat:r.nom}}if(Object.keys(o2).length)lastTxt='Semaine dernière (le couple veut en reprendre une bonne partie, en gardant si possible les mêmes créneaux) : '+JSON.stringify(o2)+'\n'}catch(e){}}
   const sc=r=>({fav:3,ok:1,bof:-3}[r.avis]||0)+(r.nutri&&r.nutri.kcal?2:0);
-  const lib=[...recettes].sort((a,b)=>sc(b)-sc(a)).slice(0,150).map(r=>({id:r.id,nom:r.nom,tags:r.tags||[],nutri:r.nutri||null,avis:r.avis||''}));
+  const LIBMAX=window.RELAIS_CLAUDE?400:150;
+  const lib=[...recettes].sort((a,b)=>sc(b)-sc(a)).slice(0,LIBMAX).map(r=>{const o={id:r.id,nom:r.nom},nu=r.nutri;if(r.tags&&r.tags.length)o.tags=r.tags;if(nu&&nu.kcal)o.nutri={kcal:+nu.kcal||0,prot:+nu.prot||0,gluc:+nu.gluc||0,lip:+nu.lip||0};if(r.avis)o.avis=r.avis;return o});
   const nNew=days.length>1?(prefs.txt?7:5):(prefs.txt?3:2);
   const prompt=`Tu es diététicien du sport. Un couple qui fait de la musculation mange les mêmes plats : chaque repas est cuisiné pour deux, une portion chacun.
 Cible par personne et par jour : ${CIBLE.kcal} kcal et ${CIBLE.prot} g de protéines. Approche-la au mieux chaque jour (à ±10 %), en répartissant les protéines sur tous les repas et collations ; les collations font plutôt 200 à 350 kcal.
@@ -130,7 +131,7 @@ ${RULES} Si le nombre de personnes n'est pas donné, mets 2.
 S'il y a plus de 10 recettes, envoie-les par lots de 10 (un bloc de code par lot) et attends que je te dise « suite » pour le lot suivant.`;
   if(!wish)return `Remets les recettes de cette conversation au format JSON ci-dessous, pour que je les importe dans mon appli de repas.
 ${fmt}`;
-  const have=recettes.slice(0,200).map(r=>r.nom).filter(Boolean);
+  const have=recettes.slice(0,600).map(r=>r.nom).filter(Boolean);
   return `Tu es un chef et diététicien du sport. Écris des fiches recettes en français pour un couple qui fait de la musculation et cuisine à la maison en France ; ils mangent les mêmes plats, une portion chacun.
 Leur cible par personne et par jour : ${fmtI(CIBLE.kcal)} kcal et ${CIBLE.prot} g de protéines.
 Leur demande (elle prime sur le reste) : « ${wish} »
