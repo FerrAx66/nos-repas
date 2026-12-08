@@ -36,3 +36,8 @@ html.gated body{overflow:hidden}
 #relay .row{display:flex;gap:8px;flex-wrap:wrap}
 .brand .logo{width:34px;height:34px;flex:none;border-radius:10px;object-fit:cover}
 @media(max-width:600px){.brand .logo{width:30px;height:30px;border-radius:9px}}
+.bk{margin:0 0 12px;padding-left:22px}.bk>li{margin:0 0 14px;line-height:1.45}
+.bkl{display:flex;flex-direction:column;gap:6px;margin:6px 0 14px}
+.bk-it{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer}
+.bk-it input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--acc)}
+.bk-it span{display:flex;flex-direction:column;gap:2px;min-width:0}.bk-it small{color:var(--mute)}

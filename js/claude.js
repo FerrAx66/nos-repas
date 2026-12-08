@@ -93,6 +93,7 @@ function openAsk(){
   ${navigator.clipboard&&navigator.clipboard.readText?'<button class="btn g sm pastb" data-a="apaste">Coller le lien copié</button>':''}
   <div class="sug">${['Curry de pois chiches rapide pour 2','Collation protéinée sans cuisson','Batch cooking poulet pour 4 repas','Que faire avec courgettes, feta et œufs ?'].map(x=>`<button data-a="asug">${esc(x)}</button>`).join('')}</div>
   <p id="ast" class="note" style="display:none"></p>
+  <button class="btn g sm" data-a="bulk" style="width:100%;margin-top:10px">Importer plusieurs recettes d’un coup</button>
   <div class="row"><button class="btn g" data-a="close">Annuler</button><button class="btn" data-a="ago" id="ago">Créer la fiche</button></div>`,'fw');
   setTimeout(()=>$('#aq')?.focus(),50);
 }
@@ -119,3 +120,53 @@ ${RULES} Si le nombre de personnes n'est pas donné, mets 2.`;
   catch(e){if(!$('#ast'))return;bt.disabled=false;st.textContent=errMsg(e)}
 }
 
+/* ---------- import groupé : plusieurs fiches de Claude d'un coup ---------- */
+let bulkList=[];
+const BULK_FMT=()=>`Remets ces recettes au format JSON ci-dessous, pour que je les importe dans mon appli. Réponds uniquement avec un bloc de code json, sans texte autour :
+{"recettes":[ une fiche par recette ]}
+Chaque fiche suit exactement ce format : ${SCHEMA}
+${RULES} Si le nombre de personnes n'est pas donné, mets 2.
+S'il y a plus de 10 recettes, envoie-les par lots de 10 (un bloc de code par lot) et attends que je te dise « suite » pour le lot suivant.`;
+function openBulk(){
+  bulkList=[];
+  open(`<h2>Importer plusieurs recettes</h2>
+  <ol class="bk">
+    <li><b>Copie la consigne</b> et colle-la dans la conversation Claude où il t’a donné les recettes. Pour une nouvelle demande, ajoute ce que tu veux (ex. « 30 recettes protéinées pour une sèche »).
+      <div class="row" style="margin-top:8px"><button class="btn" data-a="bkcopy">Copier la consigne</button><a class="btn g" href="https://claude.ai/new" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">Ouvrir Claude</a></div></li>
+    <li><b>Copie chaque bloc de code</b> que Claude renvoie et colle-le ici. Tu peux coller plusieurs lots à la suite.
+      <textarea class="in" id="bkin" rows="5" placeholder="Colle ici la réponse de Claude" style="width:100%;margin-top:8px"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn g" data-a="bkpaste">Coller</button></div></li>
+  </ol>
+  <p id="bkst" class="note" hidden></p>
+  <div class="row"><button class="btn g" data-a="close">Annuler</button><button class="btn" data-a="bkgo">Voir les recettes</button></div>`,'fw');
+}
+function bulkParse(txt){
+  const out=[],blocks=[...String(txt||'').matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)].map(m=>m[1]);
+  const parts=blocks.length?blocks:[String(txt||'')];
+  const take=o=>{if(Array.isArray(o))o.forEach(take);else if(o&&typeof o==='object'){if(Array.isArray(o.recettes))o.recettes.forEach(take);else if(o.nom)out.push(o)}};
+  for(let p of parts){p=p.replace(/[“”]/g,'"').trim();
+    try{take(JSON.parse(p));continue}catch(e){}
+    const i=p.search(/[\[{]/),j=Math.max(p.lastIndexOf('}'),p.lastIndexOf(']'));
+    if(i>=0&&j>i){try{take(JSON.parse(p.slice(i,j+1)))}catch(e){}}}
+  return out;
+}
+function bulkPreview(){
+  const st=$('#bkst'),raw=bulkParse($('#bkin').value),seen=new Set(),have=new Set(recettes.map(r=>norm(r.nom)));
+  bulkList=[];
+  for(const o of raw.slice(0,80)){try{const r=cleanRecipe(o,null),k=norm(r.nom);if(!r.nom||seen.has(k))continue;seen.add(k);bulkList.push({r,dup:have.has(k)})}catch(e){}}
+  if(!bulkList.length){st.hidden=false;st.textContent='Aucune recette reconnue. Colle bien les blocs de code de Claude (bouton Copier), après lui avoir envoyé la consigne.';return}
+  const nNew=bulkList.filter(x=>!x.dup).length;
+  open(`<h2>${bulkList.length} recette${bulkList.length>1?'s':''} trouvée${bulkList.length>1?'s':''}</h2>
+  <p class="hint" style="margin-top:0">Décoche celles que tu ne veux pas.${bulkList.length-nNew?` Celles qui portent le même nom qu’une recette existante sont décochées.`:''} Tu pourras modifier chaque fiche ensuite.</p>
+  <div class="bkl">${bulkList.map((x,i)=>{const nu=x.r.nutri;return `<label class="bk-it"><input type="checkbox" data-bk="${i}"${x.dup?'':' checked'}><span><b>${esc(x.r.nom)}</b><small>${[x.r.temps,nu&&nu.kcal?fmtI(nu.kcal)+' kcal · '+fmtI(nu.prot)+' g prot.':'',x.r.ingredients.length+' ingrédient'+(x.r.ingredients.length>1?'s':''),x.dup?'déjà dans vos recettes':''].filter(Boolean).map(esc).join(' · ')}</small></span></label>`}).join('')}</div>
+  <div class="row"><button class="btn g" data-a="bulk">Retour</button><button class="btn" data-a="bksave">Ajouter les recettes cochées</button></div>`,'fw');
+}
+async function bulkSave(){
+  if(!db)return;
+  const pick=[...document.querySelectorAll('[data-bk]')].filter(c=>c.checked).map(c=>bulkList[+c.dataset.bk]).filter(Boolean);
+  if(!pick.length){toast('Coche au moins une recette.');return}
+  close();toast(`Ajout de ${pick.length} recette${pick.length>1?'s':''}…`);
+  await bulk(pick.map(x=>()=>recW(db.collection('recettes').doc().id,recBody(x.r))),4);
+  bulkList=[];tab='recettes';try{localStorage.setItem('repas-tab',tab)}catch(e){}render();
+  toast(`${pick.length} recette${pick.length>1?'s':''} ajoutée${pick.length>1?'s':''}.`);
+}

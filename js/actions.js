@@ -227,6 +227,11 @@ document.addEventListener('click',async ev=>{
   if(a==='asug'){$('#aq').value=b.textContent;return}
   if(a==='apaste'){try{const t=(await navigator.clipboard.readText()).trim();if(t){const q2=$('#aq');q2.value=(q2.value.trim()?q2.value.trim()+'\n':'')+t.slice(0,4000)}else toast('Rien à coller.')}catch(e){toast('Collez le lien à la main (appui long dans le champ).')}return}
   if(a==='ago')return runAsk();
+  if(a==='bulk')return openBulk();
+  if(a==='bkcopy'){try{await navigator.clipboard.writeText(BULK_FMT());b.textContent='Copié ✓'}catch(e){toast('Copie impossible ici.')}return}
+  if(a==='bkpaste'){try{const t=await navigator.clipboard.readText(),x=$('#bkin');x.value=(x.value.trim()?x.value.trim()+'\n\n':'')+t;toast('Collé. Colle le lot suivant ou touche « Voir les recettes ».')}catch(e){toast('Collage automatique impossible : appuie longuement dans la case puis Coller.')}return}
+  if(a==='bkgo')return bulkPreview();
+  if(a==='bksave')return bulkSave();
   if(a==='phrm'){edit.photo='';return drawEdit()}
   if(a==='tag'){const t=b.dataset.v,i=edit.tags.indexOf(t);if(i<0)edit.tags.push(t);else edit.tags.splice(i,1);b.setAttribute('aria-pressed',i<0);return}
   if(a==='ftag'){ftag=b.dataset.v;return render()}
