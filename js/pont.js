@@ -121,7 +121,7 @@
   /* ---------- connexion ---------- */
   let entered = false, user = null, dbRes;
   const dbP = new Promise(r => { dbRes = r; });
-  const logo = (document.querySelector('.brand svg') || document.createElement('span')).outerHTML;
+  const logo = (document.querySelector('.brand .logo') || document.createElement('span')).outerHTML;
   const gate = document.createElement('div');
   gate.id = 'gate';
   gate.innerHTML = `<div class="gt">${logo}<h1>Nos repas</h1>
