@@ -128,11 +128,11 @@ function openSettings(){open(`<h2>Réglages</h2><div class="menu set">
   <button data-a="cib">Objectif du jour<small>${fmtI(CIBLE.kcal)} kcal · ${CIBLE.prot} g de protéines, par personne</small></button>
   <button data-a="vtog">Affichage du planning<small>${isCompact()?'Grille compacte':'Colonnes détaillées'} · toucher pour changer</small></button>
   <button data-a="snk">Collations du matin et de l’après-midi<small>${SNACKS?'Affichées':'Masquées (sauf si un repas y est prévu)'} · toucher pour changer</small></button>
-  <label class="mrow">Jour des courses<select id="shd">${JOURS.map((j,i)=>`<option value="${i}"${i===SHOPD?' selected':''}>${j}</option>`).join('')}</select></label>
+  <label class="mrow">Semaine de courses<select id="shd">${JOURS.map((j,i)=>`<option value="${i}"${i===SHOPD?' selected':''}>du ${j.toLowerCase()} au ${JOURS[(i+6)%7].toLowerCase()}</option>`).join('')}</select></label>
   <label class="mrow">Heure des rappels de préparation<input type="time" id="rph" value="${esc(RAPH)}"></label>
   ${DL?'<button data-a="bak">Sauvegarde et restauration<small>Télécharger ou restaurer toutes vos données</small></button>':''}</div><div id="setx"></div>`);
   $('#rph').onchange=e=>{RAPH=e.target.value||'19:00';try{localStorage.setItem('repas-rappel',RAPH)}catch(x){}};
-  $('#shd').onchange=e=>{SHOPD=+e.target.value;db&&w(db.doc('reglages/courses').set({jour:SHOPD}));watchWeek();toast(SHOPD?`Courses du ${JOURS[SHOPD].toLowerCase()} au ${JOURS[(SHOPD+6)%7].toLowerCase()}.`:'Courses du lundi au dimanche.')};
+  $('#shd').onchange=e=>{SHOPD=+e.target.value;db&&w(db.doc('reglages/courses').set({jour:SHOPD}));watchWeek();toast(`La liste de courses couvre du ${JOURS[SHOPD].toLowerCase()} au ${JOURS[(SHOPD+6)%7].toLowerCase()}.`)};
   if(window.__settingsExtra)window.__settingsExtra($('#setx'))}
 {const br=document.querySelector('.brand');if(br){br.setAttribute('role','button');br.tabIndex=0;br.setAttribute('aria-label','Réglages');br.onclick=openSettings;br.onkeydown=e=>{if(e.key==='Enter')openSettings()}}}
 async function moveSlot(d,m,to){
