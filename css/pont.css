@@ -41,3 +41,4 @@ html.gated body{overflow:hidden}
 .bk-it{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer}
 .bk-it input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--acc)}
 .bk-it span{display:flex;flex-direction:column;gap:2px;min-width:0}.bk-it small{color:var(--mute)}
+.bkd{margin:8px 0 4px}.bkd summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px;display:flex;align-items:center}.bkd textarea{font-size:14px;margin-top:4px}

@@ -228,7 +228,8 @@ document.addEventListener('click',async ev=>{
   if(a==='apaste'){try{const t=(await navigator.clipboard.readText()).trim();if(t){const q2=$('#aq');q2.value=(q2.value.trim()?q2.value.trim()+'\n':'')+t.slice(0,4000)}else toast('Rien à coller.')}catch(e){toast('Collez le lien à la main (appui long dans le champ).')}return}
   if(a==='ago')return runAsk();
   if(a==='bulk')return openBulk();
-  if(a==='bkcopy'){try{await navigator.clipboard.writeText(BULK_FMT());b.textContent='Copié ✓'}catch(e){toast('Copie impossible ici.')}return}
+  if(a==='bkcopy'){const t=BULK_FMT(($('#bkw')?.value||'').trim().slice(0,600));try{await navigator.clipboard.writeText(t);b.textContent='Copié ✓';toast('Demande copiée : colle-la dans Claude.')}catch(e){const d=document.querySelector('.bkd');if(d){d.open=true;$('#bkp').select()}toast('Copie automatique impossible : sélectionne la demande et copie-la.')}return}
+  if(a==='bksug'){const x=$('#bkw');if(x){x.value=b.textContent;x.dispatchEvent(new Event('input'))}return}
   if(a==='bkpaste'){try{const t=await navigator.clipboard.readText(),x=$('#bkin');x.value=(x.value.trim()?x.value.trim()+'\n\n':'')+t;toast('Collé. Colle le lot suivant ou touche « Voir les recettes ».')}catch(e){toast('Collage automatique impossible : appuie longuement dans la case puis Coller.')}return}
   if(a==='bkgo')return bulkPreview();
   if(a==='bksave')return bulkSave();

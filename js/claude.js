@@ -121,24 +121,40 @@ ${RULES} Si le nombre de personnes n'est pas donné, mets 2.`;
 }
 
 /* ---------- import groupé : plusieurs fiches de Claude d'un coup ---------- */
-let bulkList=[];
-const BULK_FMT=()=>`Remets ces recettes au format JSON ci-dessous, pour que je les importe dans mon appli. Réponds uniquement avec un bloc de code json, sans texte autour :
+let bulkList=[],bulkWish='';
+const BULK_FMT=wish=>{
+  const fmt=`Réponds uniquement avec des blocs de code json, sans texte autour, de la forme :
 {"recettes":[ une fiche par recette ]}
 Chaque fiche suit exactement ce format : ${SCHEMA}
 ${RULES} Si le nombre de personnes n'est pas donné, mets 2.
 S'il y a plus de 10 recettes, envoie-les par lots de 10 (un bloc de code par lot) et attends que je te dise « suite » pour le lot suivant.`;
+  if(!wish)return `Remets les recettes de cette conversation au format JSON ci-dessous, pour que je les importe dans mon appli de repas.
+${fmt}`;
+  const have=recettes.slice(0,200).map(r=>r.nom).filter(Boolean);
+  return `Tu es un chef et diététicien du sport. Écris des fiches recettes en français pour un couple qui fait de la musculation et cuisine à la maison en France ; ils mangent les mêmes plats, une portion chacun.
+Leur cible par personne et par jour : ${fmtI(CIBLE.kcal)} kcal et ${CIBLE.prot} g de protéines.
+Leur demande (elle prime sur le reste) : « ${wish} »
+Si le nombre de recettes n'est pas précisé, propose-en 10. Varie les plats, les ingrédients et les cuissons ; privilégie une bonne dose de protéines quand c'est cohérent avec la demande ; reste sur des ingrédients faciles à trouver en supermarché.${have.length?`
+Ils ont déjà ces recettes, ne les repropose pas : ${JSON.stringify(have)}`:''}
+${fmt}`};
+const BULK_SUG=['10 dîners protéinés en moins de 30 min','8 petits-déj protéinés rapides','6 plats de batch cooking pour la semaine','10 collations protéinées sans cuisson','8 plats végétariens riches en protéines'];
 function openBulk(){
   bulkList=[];
   open(`<h2>Importer plusieurs recettes</h2>
-  <ol class="bk">
-    <li><b>Copie la consigne</b> et colle-la dans la conversation Claude où il t’a donné les recettes. Pour une nouvelle demande, ajoute ce que tu veux (ex. « 30 recettes protéinées pour une sèche »).
-      <div class="row" style="margin-top:8px"><button class="btn" data-a="bkcopy">Copier la consigne</button><a class="btn g" href="https://claude.ai/new" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">Ouvrir Claude</a></div></li>
-    <li><b>Copie chaque bloc de code</b> que Claude renvoie et colle-le ici. Tu peux coller plusieurs lots à la suite.
-      <textarea class="in" id="bkin" rows="5" placeholder="Colle ici la réponse de Claude" style="width:100%;margin-top:8px"></textarea>
-      <div class="row" style="margin-top:8px"><button class="btn g" data-a="bkpaste">Coller</button></div></li>
-  </ol>
+  <h3 class="sec">Tu veux de nouvelles recettes ?</h3>
+  <p class="hint" style="margin-top:0">Décris ce que tu veux : l’appli prépare la demande complète pour Claude (votre cible, vos recettes à éviter, le bon format).</p>
+  <textarea class="in" id="bkw" rows="3" placeholder="Ex. 15 dîners protéinés pour une sèche, sans poisson" style="width:100%">${esc(bulkWish)}</textarea>
+  <div class="sug">${BULK_SUG.map(x=>`<button data-a="bksug">${esc(x)}</button>`).join('')}</div>
+  <p class="hint">Laisse vide si Claude t’a déjà donné des recettes dans une conversation : la demande lui dira de les remettre au bon format.</p>
+  <div class="row"><button class="btn" data-a="bkcopy">Copier la demande</button><a class="btn g" href="https://claude.ai/new" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">Ouvrir Claude</a></div>
+  <details class="bkd"><summary>Voir la demande</summary><textarea class="in" id="bkp" readonly rows="6" style="width:100%"></textarea></details>
+  <h3 class="sec">Colle la réponse de Claude ou ton code JSON</h3>
+  <p class="hint" style="margin-top:0">Copie chaque bloc de code de Claude (bouton Copier) et colle-le ici, lot après lot. Un code JSON que tu as déjà marche aussi.</p>
+  <textarea class="in" id="bkin" rows="5" placeholder="Colle ici" style="width:100%"></textarea>
+  <div class="row" style="margin-top:8px"><button class="btn g" data-a="bkpaste">Coller</button></div>
   <p id="bkst" class="note" hidden></p>
   <div class="row"><button class="btn g" data-a="close">Annuler</button><button class="btn" data-a="bkgo">Voir les recettes</button></div>`,'fw');
+  const w=$('#bkw'),pv=$('#bkp'),up=()=>{bulkWish=w.value.trim().slice(0,600);pv.value=BULK_FMT(bulkWish)};w.addEventListener('input',up);up();
 }
 function bulkParse(txt){
   const out=[],blocks=[...String(txt||'').matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)].map(m=>m[1]);
