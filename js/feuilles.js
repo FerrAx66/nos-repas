@@ -83,7 +83,7 @@ function scaledQ(i,r){const base=num(r.portions)||2,f=(fscale||base)/base,n=num(
 function openFiche(id){
   const r=rec(id);if(!r)return;edit=null;if(fscale==null)fscale=2;
   const st=(r.etapes||[]).filter(x=>String(x).trim());
-  open(`<div class="fiche" style="${swR(r)}"><div class="fcov">${cover(r)}${A?`<label class="phb">${r.photo?'Changer la photo':'Ajouter une photo'}<input type="file" accept="image/*" id="fph" data-id="${esc(r.id)}" hidden></label>`:''}${r.photo?'':`<button class="phb gemb" data-a="gemp" data-id="${esc(r.id)}">Texte pour Gemini</button>`}</div><h2>${esc(r.nom||'Sans nom')}</h2>
+  open(`<div class="fiche" style="${swR(r)}"><div class="fcov">${cover(r)}${A?`<label class="phb">${r.photo?'Changer la photo':'Ajouter une photo'}<input type="file" accept="image/*" id="fph" data-id="${esc(r.id)}" hidden></label>`:''}${r.photo?`<button class="phb gemb" data-a="phdel" data-id="${esc(r.id)}">Supprimer la photo</button>`:`<button class="phb gemb" data-a="gemp" data-id="${esc(r.id)}">Texte pour Gemini</button>`}</div><h2>${esc(r.nom||'Sans nom')}</h2>
   <div class="avis">${Object.entries(AVIS).map(([k,l])=>`<button data-a="avis" data-v="${k}" data-id="${esc(r.id)}" aria-pressed="${r.avis===k}">${k==='fav'?'♥ ':''}${l}</button>`).join('')}</div>
   <div class="chips">${r.temps?`<span class="chip">${esc(r.temps)}</span>`:''}${(r.tags||[]).map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</div>${nutriBlock(r)}
   <div class="sech"><h3 class="sec">Ingrédients</h3><div class="stp sm"><button data-a="fsc" data-s="-1" data-id="${esc(r.id)}" aria-label="Moins de personnes">−</button><b>${fmtI(fscale)} pers.</b><button data-a="fsc" data-s="1" data-id="${esc(r.id)}" aria-label="Plus de personnes">+</button></div></div>

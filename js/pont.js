@@ -297,6 +297,8 @@
       return { id: 'sb:' + path };
     }
   });
+  /* fichier d'une photo retirée : on l'efface du stockage (sans bloquer si ça échoue) */
+  window.removePhoto = id => { if (typeof id === 'string' && id.startsWith('sb:')) sb.storage.from(BUCKET).remove([id.slice(3)]).catch(() => {}); };
   window.photoUrl = id => (typeof id === 'string' && id.startsWith('sb:') ? sb.storage.from(BUCKET).getPublicUrl(id.slice(3)).data.publicUrl : '');
 
   /* ---------- téléchargements ---------- */
