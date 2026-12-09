@@ -123,11 +123,15 @@ function drawShop(){const pn=$('#pn'),y=pn.scrollTop,L=liste(),todo=L.filter(e=>
   const row=e=>`<button class="sh-i${e.st.coche?' on':''}" data-a="shopchk" data-k="${esc(e.k)}" style="--rc:${rayColor(e.nom)}"><span class="sh-b" aria-hidden="true"></span><span class="sh-n">${esc(e.nom)}</span><b>${esc(qtyTxt(e))}</b></button>`;
   const groups=RAYONS.map(([r,lab,col])=>{const it=todo.filter(e=>e.ray===r).sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));return it.length?`<h3 class="sh-r" style="--rc:${col}"><span></span>${lab}</h3>${it.map(row).join('')}`:''}).join('');
   open(`<div class="shop"><div class="sh-top"><h2>Mode magasin</h2><span><b>${done.length}</b> / ${tot}</span></div><i class="ckbar"><s style="width:${tot?done.length/tot*100:0}%"></s></i>${groups||emptyState('Tout est dans le panier','Bravo, bonnes courses !')}${done.length?`<h3 class="sh-r dn"><span></span>Dans le panier (${done.length})</h3>${done.map(row).join('')}`:''}<p class="hint">Les coches s’affichent en direct sur vos deux téléphones. L’écran reste allumé.</p></div>`,'fw shm');shopOn=true;pn.scrollTop=y}
+function openEquip(){open(`<h2>Notre équipement</h2><p class="hint" style="margin-top:0">Claude en tient compte dans toutes les recettes qu’il écrit : fiches, imports et propositions de la semaine. Avec l’air fryer, il donne la température et la durée.</p>
+  <div class="chipsx" style="flex-wrap:wrap">${EQUIPS.map(([k,l])=>`<button data-a="eqt" data-v="${k}" aria-pressed="${EQUIP.has(k)}">${esc(l)}</button>`).join('')}</div>
+  <div class="row"><button class="btn" data-a="close">Terminé</button></div>`)}
 /* réglages (logo) */
 function openSettings(){open(`<h2>Réglages</h2><div class="menu set">
   <button data-a="cib">Objectif du jour<small>${fmtI(CIBLE.kcal)} kcal · ${CIBLE.prot} g de protéines, par personne</small></button>
   <button data-a="vtog">Affichage du planning<small>${isCompact()?'Grille compacte':'Colonnes détaillées'} · toucher pour changer</small></button>
   <button data-a="snk">Collations du matin et de l’après-midi<small>${SNACKS?'Affichées':'Masquées (sauf si un repas y est prévu)'} · toucher pour changer</small></button>
+  <button data-a="equip">Notre équipement<small>${EQUIP.size?esc(EQUIPS.filter(([k])=>EQUIP.has(k)).map(x=>x[1].replace(/ \(.*$/,'')).join(', ')):'Non précisé'} · Claude en tient compte dans ses recettes</small></button>
   <label class="mrow">Semaine de courses<select id="shd">${JOURS.map((j,i)=>`<option value="${i}"${i===SHOPD?' selected':''}>du ${j.toLowerCase()} au ${JOURS[(i+6)%7].toLowerCase()}</option>`).join('')}</select></label>
   <label class="mrow">Heure des rappels de préparation<input type="time" id="rph" value="${esc(RAPH)}"></label>
   ${DL?'<button data-a="bak">Sauvegarde et restauration<small>Télécharger ou restaurer toutes vos données</small></button>':''}</div><div id="setx"></div>`);
@@ -230,6 +234,8 @@ document.addEventListener('click',async ev=>{
   if(a==='apaste'){try{const t=(await navigator.clipboard.readText()).trim();if(t){const q2=$('#aq');q2.value=(q2.value.trim()?q2.value.trim()+'\n':'')+t.slice(0,4000)}else toast('Rien à coller.')}catch(e){toast('Collez le lien à la main (appui long dans le champ).')}return}
   if(a==='ago')return runAsk();
   if(a==='bulk')return openBulk();
+  if(a==='equip')return openEquip();
+  if(a==='eqt'){const k=b.dataset.v;if(EQUIP.has(k))EQUIP.delete(k);else EQUIP.add(k);b.setAttribute('aria-pressed',EQUIP.has(k));db&&w(db.doc('reglages/equipement').set({liste:[...EQUIP]}));return}
   if(a==='bkcopy'){const t=BULK_FMT(($('#bkw')?.value||'').trim().slice(0,600));try{await navigator.clipboard.writeText(t);b.textContent='Copié ✓';toast('Demande copiée : colle-la dans Claude.')}catch(e){const d=document.querySelector('.bkd');if(d){d.open=true;$('#bkp').select()}toast('Copie automatique impossible : sélectionne la demande et copie-la.')}return}
   if(a==='bksug'){const x=$('#bkw');if(x){x.value=b.textContent;x.dispatchEvent(new Event('input'))}return}
   if(a==='bkpaste'){try{const t=await navigator.clipboard.readText(),x=$('#bkin');x.value=(x.value.trim()?x.value.trim()+'\n\n':'')+t;toast('Collé. Colle le lot suivant ou touche « Voir les recettes ».')}catch(e){toast('Collage automatique impossible : appuie longuement dans la case puis Coller.')}return}
@@ -306,6 +312,7 @@ claude.use('db').then(d=>{
   db.doc('reglages/courses').onSnapshot(x=>{const o=x.exists&&x.data(),j=o&&Number.isInteger(+o.jour)?Math.max(0,Math.min(6,+o.jour)):0;if(j!==SHOPD){SHOPD=j;watchWeek()}},()=>{});
   /* plans de préparation : on ajoute la semaine aux anciens et on efface ceux de plus d'un mois */
   (async()=>{try{const td=key(new Date());try{if(localStorage.getItem('repas-prepclean')===td)return;localStorage.setItem('repas-prepclean',td)}catch(e){}const old=key(addD(monday(new Date()),-28)),q3=await db.collection('prep').get();for(const x of q3.docs){const wk=x.id.slice(0,10),o=x.data()||{};if(wk<old)await db.doc('prep/'+x.id).delete();else if(!o.week)await db.doc('prep/'+x.id).update({week:wk})}}catch(e){}})();
+  db.doc('reglages/equipement').onSnapshot(x=>{const o=x.exists&&x.data();EQUIP=new Set((o&&Array.isArray(o.liste)?o.liste:[]).filter(k=>EQUIPS.some(e=>e[0]===k)))},()=>{});
   db.doc('reglages/cible').onSnapshot(x=>{const o=x.exists&&x.data();if(o&&+o.kcal>0&&+o.prot>0){CIBLE={kcal:Math.round(+o.kcal),prot:Math.round(+o.prot)};rr('cible')}},()=>{});
   db.collection('habituels').onSnapshot(x=>{habits=x.docs.map(y=>({id:y.id,...y.data()})).sort((a,b)=>String(a.nom).localeCompare(String(b.nom),'fr'));rr('shop')},()=>{});
   watchWeek();

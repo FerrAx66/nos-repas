@@ -25,7 +25,7 @@ ${prefs.txt?'Envies du couple (elles priment sur le reste ; si aucune recette di
 Créneaux à remplir : ${JSON.stringify(empty)}
 Recettes disponibles (valeurs par portion) : ${JSON.stringify(lib)}
 Pour chaque créneau à remplir, choisis un plat. Privilégie les recettes disponibles qui ont des valeurs nutritionnelles et celles dont l'avis est "fav", évite celles notées "bof", varie les plats (pas deux fois le même dans une journée, au plus deux fois dans la semaine). Tu peux réutiliser le plat d'un soir le lendemain midi en "reste":true. S'il manque une recette adaptée, crée-la (au plus ${nNew} nouvelles, chacune une seule fois : pour la réutiliser, répète exactement le même "nouvelle" avec le même nom), au format ${SCHEMA}
-${RULES}
+${RULES}${equipTxt()}
 Réponds UNIQUEMENT en JSON : {"choix":{"<Jour|créneau>":{"id":"id d'une recette disponible","reste":false} ou {"nouvelle":{...recette...}} ou null},"commentaire":"2 phrases : kcal et protéines moyens par personne et par jour par rapport à la cible, et un conseil"}`;
   try{
     const o=await S.json(prompt,{signal:askCtl.signal,modelTier:'complex'});
@@ -78,7 +78,7 @@ ${JSON.stringify(cur)}
 Demande de modification : « ${instr} »
 Applique la demande, corrige au passage les fautes, unités ou quantités incohérentes, et recalcule toujours "nutri". Garde tout le reste tel quel.
 Réponds UNIQUEMENT avec la fiche complète en JSON, au format ${SCHEMA}
-${RULES}`;
+${RULES}${equipTxt()}`;
   try{const o=await S.json(prompt,{signal:askCtl.signal,modelTier:'default'});if(!edit)return;
     const nr=cleanRecipe(o,edit);edit={...nr,etapes:nr.etapes.join('\n')};drawEdit();toast('Modifications proposées : vérifiez puis enregistrez.')}
   catch(e){const s2=$('#fst');if(s2)s2.textContent=errMsg(e)}
@@ -117,7 +117,7 @@ Si la demande contient le texte d'une recette, retranscris-la fidèlement (quant
 ${src}
 Réponds UNIQUEMENT avec un objet JSON de cette forme :
 ${SCHEMA}
-${RULES} Si le nombre de personnes n'est pas donné, mets 2.`;
+${RULES}${equipTxt()} Si le nombre de personnes n'est pas donné, mets 2.`;
   try{const o=await S.json(prompt,{signal:askCtl.signal,modelTier:'default'});const nr=cleanRecipe(o,null);openEdit({...nr,source:url,photo:info&&typeof info.photo==='string'?info.photo:''});toast(url?'Fiche tirée du lien : relisez les quantités puis enregistrez.':'Fiche prête : relisez puis enregistrez.')}
   catch(e){if(!$('#ast'))return;bt.disabled=false;st.textContent=errMsg(e)}
 }
@@ -128,7 +128,7 @@ const BULK_FMT=wish=>{
   const fmt=`Réponds uniquement avec des blocs de code json, sans texte autour, de la forme :
 {"recettes":[ une fiche par recette ]}
 Chaque fiche suit exactement ce format : ${SCHEMA}
-${RULES} Si le nombre de personnes n'est pas donné, mets 2.
+${RULES}${equipTxt()} Si le nombre de personnes n'est pas donné, mets 2.
 S'il y a plus de 10 recettes, envoie-les par lots de 10 (un bloc de code par lot) et attends que je te dise « suite » pour le lot suivant.`;
   if(!wish)return `Remets les recettes de cette conversation au format JSON ci-dessous, pour que je les importe dans mon appli de repas.
 ${fmt}`;
@@ -139,7 +139,7 @@ Leur demande (elle prime sur le reste) : « ${wish} »
 Si le nombre de recettes n'est pas précisé, propose-en 10. Varie les plats, les ingrédients et les cuissons ; privilégie une bonne dose de protéines quand c'est cohérent avec la demande ; reste sur des ingrédients faciles à trouver en supermarché.${have.length?`
 Ils ont déjà ces recettes, ne les repropose pas : ${JSON.stringify(have)}`:''}
 ${fmt}`};
-const BULK_SUG=['10 dîners protéinés en moins de 30 min','8 petits-déj protéinés rapides','6 plats de batch cooking pour la semaine','10 collations protéinées sans cuisson','8 plats végétariens riches en protéines'];
+const BULK_SUG=['10 dîners protéinés en moins de 30 min','8 recettes au air fryer','8 petits-déj protéinés rapides','6 plats de batch cooking pour la semaine','10 collations protéinées sans cuisson','8 plats végétariens riches en protéines'];
 function openBulk(){
   bulkList=[];
   open(`<h2>Importer plusieurs recettes</h2>

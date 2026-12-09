@@ -8,7 +8,12 @@ const mLab=m=>(REPAS.find(x=>x[0]===m)||['',''])[1].toLowerCase();
 const MI=Object.fromEntries(REPAS.map(([m],i)=>[m,i]));
 let CIBLE={kcal:2200,prot:140};let placard=new Set();
 const AVIS={fav:'On adore',ok:'Bien',bof:'Bof'};
-const TAGS=['Rapide','Végé','Collation','Petit-déj','Batch cooking','Riche en protéines','Dessert'];
+const TAGS=['Rapide','Végé','Collation','Petit-déj','Batch cooking','Riche en protéines','Air fryer','Dessert'];
+/* équipement de cuisine : Claude en tient compte dans toutes les recettes qu'il écrit */
+const EQUIPS=[['airfryer','Air fryer'],['four','Four'],['micro','Micro-ondes'],['blender','Blender ou mixeur'],['robot','Robot cuiseur (Cookeo, Thermomix…)']];
+let EQUIP=new Set();
+function equipTxt(){if(!EQUIP.size)return '';const l=EQUIPS.filter(([k])=>EQUIP.has(k)).map(x=>x[1]);
+  return `\nÉquipement de cuisine du couple : ${l.join(', ')}, en plus des plaques de cuisson.`+(EQUIP.has('four')?'':' Ils n’ont pas de four : n’en utilise pas.')+(EQUIP.has('airfryer')?' Ils utilisent beaucoup l’air fryer : dès que c’est pertinent (viandes, poissons, tofu, légumes rôtis, pommes de terre, panures, croustillant, réchauffage), fais cuire à l’air fryer en donnant dans l’étape la température, la durée et quand secouer ou retourner (ex. « Air fryer 200 °C, 12 min, secouer à mi-cuisson »), et ajoute l’étiquette "Air fryer". Ne le force pas quand ce n’est pas adapté (soupes, sauces, pâtes, plats mijotés).':'')}
 /* créneaux réservés : petit-déj et collations n'acceptent que les recettes étiquetées ; midi et soir les refusent */
 const SLOTTAG={pdej:'Petit-déj',matin:'Collation',gouter:'Collation'};
 const slotOk=(r,m)=>{const t=(r&&r.tags)||[],need=SLOTTAG[m];return need?t.includes(need):!t.includes('Petit-déj')&&!t.includes('Collation')};
