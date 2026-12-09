@@ -139,7 +139,7 @@ Leur demande (elle prime sur le reste) : « ${wish} »
 Si le nombre de recettes n'est pas précisé, propose-en 10. Varie les plats, les ingrédients et les cuissons ; privilégie une bonne dose de protéines quand c'est cohérent avec la demande ; reste sur des ingrédients faciles à trouver en supermarché.${have.length?`
 Ils ont déjà ces recettes, ne les repropose pas : ${JSON.stringify(have)}`:''}
 ${fmt}`};
-const BULK_SUG=['10 dîners protéinés en moins de 30 min','8 recettes au air fryer','8 petits-déj protéinés rapides','6 plats de batch cooking pour la semaine','10 collations protéinées sans cuisson','8 plats végétariens riches en protéines'];
+const BULK_SUG=['10 dîners protéinés en moins de 30 min','8 panés et « fritures » légers au air fryer','8 petits-déj protéinés rapides','6 plats de batch cooking pour la semaine','10 collations protéinées sans cuisson','8 plats végétariens riches en protéines'];
 function openBulk(){
   bulkList=[];
   open(`<h2>Importer plusieurs recettes</h2>
