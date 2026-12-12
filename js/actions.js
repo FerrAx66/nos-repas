@@ -247,7 +247,9 @@ document.addEventListener('click',async ev=>{
   if(a==='editai'){openEdit(rec(b.dataset.id));setTimeout(()=>$('#fq')?.focus(),50);return}
   if(a==='fixnut'){openEdit(rec(b.dataset.id));return fixWith('Calcule les valeurs nutritionnelles par portion')}
   if(a==='fixsug'){return fixWith(b.textContent)}
-  if(a==='fixgo'){const q2=$('#fq').value.trim();if(q2)fixWith(q2);return}
+  if(a==='fixgo'){const q2=$('#fq').value.trim();if(!q2)return;if(/^(```|\{)/.test(q2)){applyJson(q2);return}fixWith(q2);return}
+  if(a==='fjspaste'){try{const t=(await navigator.clipboard.readText()).trim();if(!t){toast('Rien à coller.');return}$('#fjs').value=t;applyJson(t)}catch(e){toast('Colle le texte à la main dans le champ.')}return}
+  if(a==='fjsgo'){const t=$('#fjs').value.trim();if(t)applyJson(t);else toast('Colle d’abord le JSON.');return}
   if(a==='iadd'){edit.ingredients.push({qte:'',unite:'',nom:''});drawEdit();const l=document.querySelectorAll('.ing');l[l.length-1]?.querySelector('input')?.focus();return}
   if(a==='irm'){edit.ingredients.splice(+b.dataset.i,1);return drawEdit()}
   if(a==='esave'||a==='esave2'){if(!edit.nom.trim()){toast('Donne un nom au plat.');return}if(!db)return;

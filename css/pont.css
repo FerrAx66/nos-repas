@@ -70,3 +70,8 @@ html.gated body{overflow:hidden}
     min-height:36px;margin:0;padding:3px 8px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;align-content:center}
   .wg-x.full.rs:has(>.th img)::after{background:var(--ink);box-shadow:0 0 0 2px #fff}
 }
+
+/* fiche : collage d'un JSON */
+.fjs{margin-top:10px}
+.fjs summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--mute);padding:4px 0}
+.fjs textarea{width:100%;margin-top:6px;font:12px/1.4 ui-monospace,Menlo,monospace;resize:vertical}

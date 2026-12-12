@@ -188,3 +188,12 @@ async function bulkSave(){
   bulkList=[];tab='recettes';try{localStorage.setItem('repas-tab',tab)}catch(e){}render();
   toast(`${pick.length} recette${pick.length>1?'s':''} ajoutée${pick.length>1?'s':''}.`);
 }
+
+/* ---------- fiche : appliquer un JSON collé ---------- */
+function applyJson(txt){
+  if(!edit)return;const st=$('#fst'),o=bulkParse(txt)[0];
+  const ko=m=>{if(st){st.style.display='block';st.textContent=m}};
+  if(!o){ko('JSON non reconnu. Copie bien tout le bloc de code de Claude (bouton Copier).');return}
+  try{const nr=cleanRecipe(o,edit);edit={...nr,etapes:nr.etapes.join('\n')};drawEdit();toast('Fiche remplacée : vérifiez puis enregistrez.')}
+  catch(e){ko('Cette fiche JSON est incomplète ou mal formée.')}
+}
