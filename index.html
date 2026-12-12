@@ -37,4 +37,10 @@
 <script src="js/dessins.js"></script>
 <script src="js/etat.js"></script><script src="js/vues.js"></script><script src="js/feuilles.js"></script><script src="js/claude.js"></script><script src="js/pont.js"></script><script src="js/actions.js"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+<script>/* nouvelle version publiée : recharger l'appli (à l'ouverture et au retour au premier plan), sans couper une saisie en cours */
+(()=>{let V0=null,todo=false;const busy=()=>{const sh=document.getElementById('sh'),rl=document.getElementById('relay');return (sh&&sh.classList.contains('open'))||(rl&&rl.classList.contains('on'))};
+const go=()=>{if(busy()){todo=true;return}location.reload()};
+const chk=()=>fetch('version.txt',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(!v)return;if(V0===null)V0=v;else if(v!==V0)go()}).catch(()=>{});
+chk();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});
+setInterval(()=>{if(document.visibilityState!=='visible')return;if(todo)go();else chk()},120000);})();</script>
 </body></html>

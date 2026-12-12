@@ -1,6 +1,6 @@
 /* Nos repas · service worker : réseau d'abord (les mises à jour arrivent tout de suite),
    copie locale en secours pour ouvrir l'appli sans connexion. Les données Supabase ne passent pas par ici. */
-const CACHE = 'nos-repas-v2';
+const CACHE = 'nos-repas-v3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/pont.css', 'fonts/nunito-sans.woff2', 'fonts/unbounded.woff2',
   'vendor/supabase-2.119.2.js', 'js/config.js', 'js/base.js', 'js/dessins.js', 'js/etat.js', 'js/vues.js', 'js/feuilles.js', 'js/claude.js',
   'js/pont.js', 'js/actions.js', 'icons/icon-192.png', 'icons/logo-128.png', 'icons/apple-touch-icon.png'];
