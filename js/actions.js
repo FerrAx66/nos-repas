@@ -64,7 +64,7 @@ function addHors(d,nom,kcal,prot,id,remplace,quiet){if(!db)return;id=id||uid();r
   const o={week:W(),day:+d,nom:String(nom).slice(0,80),kcal:+kcal||0,prot:+prot||0,at:Date.now(),remplace};(hors[d]=hors[d]||[]).push({id,...o});rr('plan');
   const p=w(db.doc('horsplan/'+id).set(o));if(quiet)return p;
   if(!remplace){toast(`${o.nom} : +${fmtI(o.kcal)} kcal, +${fmtI(o.prot)} g prot.`);return p}
-  const s0=plan[d+'_'+remplace],r=s0&&s0.recetteId&&rec(s0.recetteId),lost=cp0&&cp0.restes&&cp0.restes.length?cp0.restes.map(k=>{const [dd,mm]=k.split('_');return JOURS[dd].toLowerCase()+' '+mLab(mm)}).join(', '):'';
+  const s0=plan[d+'_'+remplace],r=s0&&s0.recetteId&&rec(s0.recetteId),lost=cp0&&cp0.restes&&cp0.restes.length?cp0.restes.map(k=>restLab(k,-1)).join(', '):'';
   const undo=()=>{hors[d]=(hors[d]||[]).filter(z=>z.id!==id);rr('plan');w(db.doc('horsplan/'+id).delete());toast('Repas prévu rétabli')};
   if(!r){toast(`${mLab(remplace)[0].toUpperCase()+mLab(remplace).slice(1)} remplacé par ${o.nom}.`,'Annuler',undo);return p}
   const t=nextFree(d,remplace);
@@ -96,6 +96,10 @@ function openDay(d){const n=REPAS.filter(([m])=>plan[d+'_'+m]).length,emp=REPAS.
   <button data-a="jour" data-d="${d}">Ouvrir la journée</button>
   <button data-a="note" data-d="${d}">${notes[d]?'Modifier la note du jour':'Ajouter une note du jour'}</button>
   ${n?`<button class="dang" data-a="dclr" data-d="${d}">Vider la journée<small>${n} repas retiré${n>1?'s':''}, annulable</small></button>`:''}</div>`)}
+/* midi = reste de la veille : un dîner choisi remplit le lendemain midi s'il est libre */
+async function veilleMidi(d,id){const n=(d+1)%7;if(!VEILLE.has(n)||!db)return false;const r=rec(id);if(!r)return false;
+  if(d<6){if(plan[n+'_midi'])return false;setSlot(n,'midi',{recetteId:id,texte:'',kcal:0,prot:0,reste:true});toast(`Reste mis ${JOURS[n].toLowerCase()} midi : cuisinez ${r.nom} en double.`);return true}
+  const wk=key(addD(week,7));try{const x=await sref(0,'midi',wk).get();if(x.exists)return false;await sref(0,'midi',wk).set({week:wk,day:0,meal:'midi',reste:true,recetteId:id,texte:'',kcal:0,prot:0});toast(`Reste mis lundi prochain midi : cuisinez ${r.nom} en double.`);return true}catch(e){return false}}
 /* restes : proposer de placer le reste d'un plat prévu pour 4 ou plus */
 function offerReste(d,m,id){const r=rec(id),p=num(r&&r.portions);if(!r||p<4||!/^(midi|soir)$/.test(m))return;
   const c=cookPlan().get(d+'_'+m);if(c&&c.restes&&c.restes.length)return;
@@ -126,11 +130,15 @@ function drawShop(){const pn=$('#pn'),y=pn.scrollTop,L=liste(),todo=L.filter(e=>
 function openEquip(){open(`<h2>Notre équipement</h2><p class="hint" style="margin-top:0">Claude en tient compte dans toutes les recettes qu’il écrit : fiches, imports et propositions de la semaine. Avec un four et un air fryer, chaque fiche donne les deux cuissons, la plus adaptée en premier, avec température et durée.</p>
   <div class="chipsx" style="flex-wrap:wrap">${EQUIPS.map(([k,l])=>`<button data-a="eqt" data-v="${k}" aria-pressed="${EQUIP.has(k)}">${esc(l)}</button>`).join('')}</div>
   <div class="row"><button class="btn" data-a="close">Terminé</button></div>`)}
+function openVeille(){open(`<h2>Midis = reste de la veille</h2><p class="hint" style="margin-top:0">Les jours cochés, le midi reprend le plat du dîner de la veille (le lundi : celui du dimanche soir). On cuisine donc le soir en double, et les courses en tiennent compte. Claude choisit pour ces soirs-là des plats qui se réchauffent et se transportent bien.</p>
+  <div class="chipsx" style="flex-wrap:wrap">${JOURS.map((j,i)=>`<button data-a="vlt" data-v="${i}" aria-pressed="${VEILLE.has(i)}">${esc(j)}</button>`).join('')}</div>
+  <div class="row"><button class="btn g" data-a="vlwk">Lundi → vendredi</button><button class="btn" data-a="close">Terminé</button></div>`)}
 /* réglages (logo) */
 function openSettings(){open(`<h2>Réglages</h2><div class="menu set">
   <button data-a="cib">Objectif du jour<small>${fmtI(CIBLE.kcal)} kcal · ${CIBLE.prot} g de protéines, par personne</small></button>
   <button data-a="vtog">Affichage du planning<small>${isCompact()?'Grille compacte':'Colonnes détaillées'} · toucher pour changer</small></button>
   <button data-a="snk">Collations du matin et de l’après-midi<small>${SNACKS?'Affichées':'Masquées (sauf si un repas y est prévu)'} · toucher pour changer</small></button>
+  <button data-a="veille">Midis = reste de la veille<small>${VEILLE.size?JOURS.filter((j,i)=>VEILLE.has(i)).map(j=>j.slice(0,3).toLowerCase()+'.').join(' '):'Jamais'} · on cuisine le soir en double</small></button>
   <button data-a="equip">Notre équipement<small>${EQUIP.size?esc(EQUIPS.filter(([k])=>EQUIP.has(k)).map(x=>x[1].replace(/ \(.*$/,'')).join(', ')):'Non précisé'} · Claude en tient compte dans ses recettes</small></button>
   <label class="mrow">Semaine de courses<select id="shd">${JOURS.map((j,i)=>`<option value="${i}"${i===SHOPD?' selected':''}>du ${j.toLowerCase()} au ${JOURS[(i+6)%7].toLowerCase()}</option>`).join('')}</select></label>
   <label class="mrow">Heure des rappels de préparation<input type="time" id="rph" value="${esc(RAPH)}"></label>
@@ -162,7 +170,7 @@ document.addEventListener('click',async ev=>{
   if(a==='slot')return openSlot(d,m);
   if(a==='scl'){const g=$('#wkg');g&&g.scrollBy({left:+b.dataset.s*g.clientWidth*.8,behavior:'smooth'});return}
   if(a==='prest'){setSlot(d,m,{recetteId:b.dataset.id,texte:'',kcal:0,prot:0,reste:true});toast('Ajouté en reste.');return close()}
-  if(a==='ppick'){setSlot(d,m,{recetteId:b.dataset.id,texte:'',kcal:0,prot:0});close();return offerReste(+d,m,b.dataset.id)}
+  if(a==='ppick'){setSlot(d,m,{recetteId:b.dataset.id,texte:'',kcal:0,prot:0});close();if(m==='soir'&&await veilleMidi(+d,b.dataset.id))return;return offerReste(+d,m,b.dataset.id)}
   if(a==='hadd')return openHors(+d);
   if(a==='himp')return openHors(+d,m);
   if(a==='hq'){const x=HQ[+b.dataset.i];$('#hon').value=x[0];$('#hok').value=x[1];$('#hoq').value=x[2];$('#hos').hidden=true;return}
@@ -235,6 +243,8 @@ document.addEventListener('click',async ev=>{
   if(a==='ago')return runAsk();
   if(a==='bulk')return openBulk();
   if(a==='equip')return openEquip();
+  if(a==='veille'){openVeille();return}
+  if(a==='vlt'||a==='vlwk'){if(a==='vlwk')VEILLE=new Set([0,1,2,3,4]);else{const k=+b.dataset.v;if(VEILLE.has(k))VEILLE.delete(k);else VEILLE.add(k)}document.querySelectorAll('[data-a=vlt]').forEach(x=>x.setAttribute('aria-pressed',VEILLE.has(+x.dataset.v)));db&&w(db.doc('reglages/repas').set({veille:[...VEILLE].sort()}));return}
   if(a==='eqt'){const k=b.dataset.v;if(EQUIP.has(k))EQUIP.delete(k);else EQUIP.add(k);b.setAttribute('aria-pressed',EQUIP.has(k));db&&w(db.doc('reglages/equipement').set({liste:[...EQUIP]}));return}
   if(a==='bkcopy'){const t=BULK_FMT(($('#bkw')?.value||'').trim().slice(0,600));try{await navigator.clipboard.writeText(t);b.textContent='Copié ✓';toast('Demande copiée : colle-la dans Claude.')}catch(e){const d=document.querySelector('.bkd');if(d){d.open=true;$('#bkp').select()}toast('Copie automatique impossible : sélectionne la demande et copie-la.')}return}
   if(a==='bksug'){const x=$('#bkw');if(x){x.value=b.textContent;x.dispatchEvent(new Event('input'))}return}
@@ -292,7 +302,7 @@ function watchWeek(){
   if(!db)return;subs.forEach(u=>u());const K=W();loading();
   subs=[
     db.collection('planning').where('week','==',K).onSnapshot(s=>{ok(s);plan={};s.docs.forEach(x=>{const o=x.data();plan[o.day+'_'+o.meal]={...o}});applyOvPlan();rr('plan')},err),
-    ...(SHOPD?[db.collection('planning').where('week','==',key(addD(week,7))).onSnapshot(s=>{planNext={};s.docs.forEach(x=>{const o=x.data();planNext[o.day+'_'+o.meal]={...o}});rr('plan')},()=>{})]:[]),
+    ...(true?[db.collection('planning').where('week','==',key(addD(week,7))).onSnapshot(s=>{planNext={};s.docs.forEach(x=>{const o=x.data();planNext[o.day+'_'+o.meal]={...o}});rr('plan')},()=>{})]:[]),
     db.collection('courses').where('week','==',K).onSnapshot(s=>{coches={};s.docs.forEach(x=>{const o=x.data();coches[o.k]={coche:!!o.coche,stock:!!o.stock}});for(const [k,o] of ovChk)if(fresh(o)&&!k.startsWith('x:'))coches[k]=o.v;rr('shop')},err),
     db.collection('horsplan').where('week','==',K).onSnapshot(s=>{hors={};s.docs.forEach(x=>{const o=x.data();if(o&&Number.isInteger(o.day))(hors[o.day]=hors[o.day]||[]).push({id:x.id,nom:String(o.nom||'Extra'),kcal:+o.kcal||0,prot:+o.prot||0,at:+o.at||0,remplace:REPAS.some(r=>r[0]===o.remplace)?o.remplace:''})});for(const k in hors)hors[k].sort((a,b)=>a.at-b.at);rr('plan')},()=>{}),
     db.collection('notes').where('week','==',K).onSnapshot(s=>{notes={};s.docs.forEach(x=>{const o=x.data();if(o&&o.texte)notes[o.day]=o.texte});for(const [d,o] of ovNote)if(fresh(o)){if(o.v)notes[d]=o.v;else delete notes[d]}rr('note')},()=>{}),
@@ -314,6 +324,7 @@ claude.use('db').then(d=>{
   db.doc('reglages/courses').onSnapshot(x=>{const o=x.exists&&x.data(),j=o&&Number.isInteger(+o.jour)?Math.max(0,Math.min(6,+o.jour)):0;if(j!==SHOPD){SHOPD=j;watchWeek()}},()=>{});
   /* plans de préparation : on ajoute la semaine aux anciens et on efface ceux de plus d'un mois */
   (async()=>{try{const td=key(new Date());try{if(localStorage.getItem('repas-prepclean')===td)return;localStorage.setItem('repas-prepclean',td)}catch(e){}const old=key(addD(monday(new Date()),-28)),q3=await db.collection('prep').get();for(const x of q3.docs){const wk=x.id.slice(0,10),o=x.data()||{};if(wk<old)await db.doc('prep/'+x.id).delete();else if(!o.week)await db.doc('prep/'+x.id).update({week:wk})}}catch(e){}})();
+  db.doc('reglages/repas').onSnapshot(x=>{const o=x.exists&&x.data();VEILLE=new Set((o&&Array.isArray(o.veille)?o.veille:[]).map(Number).filter(n=>n>=0&&n<7));rr('plan')},()=>{});
   db.doc('reglages/equipement').onSnapshot(x=>{const o=x.exists&&x.data();EQUIP=new Set((o&&Array.isArray(o.liste)?o.liste:[]).filter(k=>EQUIPS.some(e=>e[0]===k)))},()=>{});
   db.doc('reglages/cible').onSnapshot(x=>{const o=x.exists&&x.data();if(o&&+o.kcal>0&&+o.prot>0){CIBLE={kcal:Math.round(+o.kcal),prot:Math.round(+o.prot)};rr('cible')}},()=>{});
   db.collection('habituels').onSnapshot(x=>{habits=x.docs.map(y=>({id:y.id,...y.data()})).sort((a,b)=>String(a.nom).localeCompare(String(b.nom),'fr'));rr('shop')},()=>{});

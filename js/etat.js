@@ -41,6 +41,9 @@ const recBody=e=>({avis:e.avis||'',source:httpsUrl(e.source),nom:e.nom.trim(),po
 let hors={};
 let A=null,S=null,db=null,recettes=[],plan={},coches={},extras=[],notes={},tab='planning',week=monday(new Date()),subs=[],q='',edit=null,delArm=false,ftag='',fsort='nom',fscale=null,shopOn=false,popK='',popT=0;
 let RAPH='19:00',SNACKS=true,SHOPD=0,planNext={},ver=0;
+/* jours dont le midi est le reste du dîner de la veille (0 = lundi, reste du dimanche soir) */
+let VEILLE=new Set();
+const restLab=(k,d)=>{const nx=k[0]==='n',[dd,mm]=(nx?k.slice(1):k).split('_');return nx?JOURS[dd].toLowerCase()+' prochain '+mLab(mm):(+dd===d?'':JOURS[dd].toLowerCase()+' ')+mLab(mm)};
 try{const t=localStorage.getItem('repas-tab');if(t)tab=t;fsort=localStorage.getItem('repas-sort')||'nom';RAPH=localStorage.getItem('repas-rappel')||'19:00';SNACKS=localStorage.getItem('repas-snacks')!=='0'}catch(e){}
 /* créneaux affichés : les collations peuvent être masquées (elles restent visibles si un repas y est prévu) */
 const slotsShown=()=>REPAS.filter(([m,,sn])=>!sn||SNACKS||Object.values(plan).some(x=>x&&x.meal===m));
@@ -106,6 +109,7 @@ const cpMemo={};
 function cookPlan(which){const w2=which||'w';if(cpMemo[w2]&&cpMemo[w2].v===ver)return cpMemo[w2].m;
   const out=new Map(),src={};
   for(const {k,s:x} of (w2==='p'?periodSlots():weekSlots())){if(!x.recetteId||!rec(x.recetteId)||(k[0]!=='n'&&repOf(x.day,x.meal)))continue;if(!x.reste){const c={p:persOf(x),restes:[]};out.set(k,c);src[x.recetteId]=c}else{const c=src[x.recetteId];if(c){c.p+=persOf(x);c.restes.push(k)}out.set(k,{p:0,reste:true,from:!!c})}}
+  if(w2==='w'||!SHOPD){const x=planNext['0_midi'],c=x&&x.reste&&x.recetteId&&src[x.recetteId];if(c&&c===out.get('6_soir')){c.p+=persOf(x);c.restes.push('n0_midi')}}
   cpMemo[w2]={v:ver,m:out};return out}
 function liste(){
   const m=new Map(),cp=cookPlan('p');
