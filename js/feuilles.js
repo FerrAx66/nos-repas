@@ -73,9 +73,9 @@ function nutriBlock(r){
   const nu=r.nutri;
   if(!nu||!nu.kcal)return `<div class="nut empty-n"><p>Pas encore de valeurs nutritionnelles.</p>${S?`<button class="btn g" data-a="fixnut" data-id="${esc(r.id)}">Estimer avec Claude</button>`:''}</div>`;
   const tot=(nu.prot*4+nu.gluc*4+nu.lip*9)||1,row=(k,lab,g,col)=>`<div class="mac ${k}"><span>${lab}</span><b>${fmtI(g)} g</b><i><s style="width:${Math.round(g*(k==='lip'?9:4)/tot*100)}%;background:${col}"></s></i></div>`;
-  return `<div class="nut"><div class="kc"><b>${fmtI(nu.kcal)}</b><span>kcal par portion</span><small>${Math.round(nu.kcal/CIBLE.kcal*100)} % de la cible du jour</small></div>
-  <div class="pro"><b>${fmtI(nu.prot)} g</b><span>protéines</span><small>${Math.round(nu.prot/CIBLE.prot*100)} % de la cible du jour</small></div>
-  <div class="macs">${row('prot','Protéines',nu.prot,'#e8432e')}${row('gluc','Glucides',nu.gluc,'#f6b21b')}${row('lip','Lipides',nu.lip,'#1f9e8f')}</div></div><p class="hint">Valeurs estimées, par portion. ${nu.kcal?fmtP(nu.prot/nu.kcal*100)+' g de protéines pour 100 kcal.':''}</p>`;
+  return `<div class="nut"><div class="kc"><b>${fmtI(nu.kcal)}</b><span>kcal par portion</span></div>
+  <div class="pro"><b>${fmtI(nu.prot)} g</b><span>protéines</span></div>
+  <div class="macs">${row('prot','Protéines',nu.prot,'#e8432e')}${row('gluc','Glucides',nu.gluc,'#f6b21b')}${row('lip','Lipides',nu.lip,'#1f9e8f')}</div></div><div class="parts">${PERS.map((c,i)=>`<div><b>${esc(c.nom)}</b><span>${fmtP(shareOf(i))} portion · ${fmtI(nu.kcal*shareOf(i))} kcal · ${fmtI(nu.prot*shareOf(i))} g prot.</span><small>${Math.round(nu.kcal*shareOf(i)/c.kcal*100)} % de son objectif kcal</small></div>`).join('')}</div><p class="hint">Valeurs estimées, par portion standard (le plat en compte deux, partagées ${pctOf(0)} % / ${pctOf(1)} %). ${nu.kcal?fmtP(nu.prot/nu.kcal*100)+' g de protéines pour 100 kcal.':''}</p>`;
 }
 function durM(t){const x=String(t);let m=x.match(/(\d+)\s*h(?:eures?)?(?:\s*(\d{1,2})(?:\s*(?:min|mn))?)?(?![a-zà-ü])/i);if(m)return {s:(+m[1])*3600+(+(m[2]||0))*60,t:m[0].trim()};m=x.match(/(\d+(?:[.,]\d+)?)\s*(?:minutes?|min|mn)(?![a-z])/i);if(m)return {s:Math.round(num(m[1])*60),t:m[0].trim()};return null}
 const durOf=t=>(durM(t)||{s:0}).s;

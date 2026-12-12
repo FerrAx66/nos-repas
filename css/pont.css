@@ -75,3 +75,17 @@ html.gated body{overflow:hidden}
 .fjs{margin-top:10px}
 .fjs summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--mute);padding:4px 0}
 .fjs textarea{width:100%;margin-top:6px;font:12px/1.4 ui-monospace,Menlo,monospace;resize:vertical}
+
+/* objectifs par personne */
+.wg-t.pp2{flex-direction:column;gap:2px;padding:2px;background:transparent!important;min-height:66px}
+.wg-t .pp{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;flex:1;border-radius:9px;color:#fff;line-height:1.05;padding:2px 0}
+.wg-t .pp em{font-style:normal;font-size:8.5px;font-weight:800;opacity:.85;text-transform:uppercase;letter-spacing:.3px}
+.wg-t .pp b{font-size:11px}
+.wg-t .pp>span{font-size:9.5px;font-weight:700;opacity:.92}
+.wg-t .pp.ok{background:#2f8f4e}.wg-t .pp.hi{background:#d98a1a}.wg-t .pp.lo{background:#d23a2a}.wg-t .pp.na{background:var(--line);color:var(--mute)}
+.wg-l.tl small{font-size:8.5px;font-weight:600;opacity:.8}
+.pbar{display:grid;gap:6px}.tot .pbar+.pbar,.td-t .pbar+.pbar{margin-top:6px;padding-top:8px;border-top:1px dashed var(--line)}
+.pbn{display:block;font-size:11px;font-weight:800;color:var(--ink);margin:2px 0 1px}
+.parts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;grid-column:1/-1}
+.parts>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.parts b{font-size:13px}.parts span{font-size:12px}.parts small{font-size:11px;color:var(--mute)}

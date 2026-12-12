@@ -15,15 +15,14 @@ async function propose(days,prefs){
   for(const d of auto)empty.splice(empty.indexOf(JOURS[d]+'|midi'),1);
   const autoTxt=auto.length?`MIDIS EN RESTE : le midi de ${auto.map(d=>JOURS[d]).join(', ')}, le couple mange le reste du dîner de la veille${auto.includes(0)?' (le lundi : le dîner du dimanche précédent'+(prevSun?', « '+rec(prevSun).nom+' »':'')+')':''}. Ces midis sont remplis automatiquement : ne les choisis pas, mais compte-les dans les totaux du jour (même plat, même portion que le dîner de la veille). Pour les dîners de la veille de ces jours, choisis des plats qui se gardent, se réchauffent et se transportent bien en boîte (plats en sauce, currys, bowls, gratins, salades de féculents…), pas de panés croustillants ni de plats qui ne supportent pas le réchauffage.\n`:'';
   if(!empty.length&&!auto.length){toast(days.length>1?'La semaine est déjà complète.':'La journée est déjà complète.');return}
-  open(`<h2>${days.length>1?'Proposition pour la semaine':JOURS[days[0]]+' : proposition'}</h2><p class="note" id="pst">Claude compose ${days.length>1?'la semaine':'la journée'} autour de ${fmtI(CIBLE.kcal)} kcal et ${CIBLE.prot} g de protéines par personne… ${days.length>1?'Cela peut prendre une minute.':''}</p><div class="row"><button class="btn g" data-a="close">Annuler</button></div>`,'fw');
+  open(`<h2>${days.length>1?'Proposition pour la semaine':JOURS[days[0]]+' : proposition'}</h2><p class="note" id="pst">Claude compose ${days.length>1?'la semaine':'la journée'} autour de vos objectifs (${PERS.map(p=>esc(p.nom)+' '+fmtI(p.kcal)+' kcal').join(', ')})… ${days.length>1?'Cela peut prendre une minute.':''}</p><div class="row"><button class="btn g" data-a="close">Annuler</button></div>`,'fw');
   askCtl=new AbortController();
   let lastTxt='';if(prefs.last&&db){try{const q2=await db.collection('planning').where('week','==',key(addD(week,-7))).get(),o2={};for(const x of q2.docs){const v=x.data(),r=v&&v.recetteId&&rec(v.recetteId);if(r)o2[JOURS[v.day]+'|'+v.meal]={id:r.id,plat:r.nom}}if(Object.keys(o2).length)lastTxt='Semaine dernière (le couple veut en reprendre une bonne partie, en gardant si possible les mêmes créneaux) : '+JSON.stringify(o2)+'\n'}catch(e){}}
   const sc=r=>({fav:3,ok:1,bof:-3}[r.avis]||0)+(r.nutri&&r.nutri.kcal?2:0);
   const LIBMAX=window.RELAIS_CLAUDE?400:150;
   const lib=[...recettes].sort((a,b)=>sc(b)-sc(a)).slice(0,LIBMAX).map(r=>{const o={id:r.id,nom:r.nom},nu=r.nutri;if(r.tags&&r.tags.length)o.tags=r.tags;if(nu&&nu.kcal)o.nutri={kcal:+nu.kcal||0,prot:+nu.prot||0,gluc:+nu.gluc||0,lip:+nu.lip||0};if(r.avis)o.avis=r.avis;return o});
   const nNew=days.length>1?(prefs.txt?7:5):(prefs.txt?3:2);
-  const prompt=`Tu es diététicien du sport. Un couple qui fait de la musculation mange les mêmes plats : chaque repas est cuisiné pour deux, une portion chacun.
-Cible par personne et par jour : ${CIBLE.kcal} kcal et ${CIBLE.prot} g de protéines. Approche-la au mieux chaque jour (à ±10 %), en répartissant les protéines sur tous les repas et collations ; les collations font plutôt 200 à 350 kcal.
+  const prompt=`Tu es diététicien du sport. Un couple qui fait de la musculation. ${shareTxt()} Approche-le au mieux chaque jour (à ±10 %), en répartissant les protéines sur tous les repas et collations ; les collations font plutôt 200 à 350 kcal.
 Créneaux par jour : pdej (petit-déjeuner, plutôt 400 à 600 kcal), matin (collation), midi (repas), gouter (collation), soir (repas). Les clés sont "Jour|créneau".
 RÈGLE STRICTE sur les étiquettes (champ tags) : pour pdej, choisis UNIQUEMENT une recette étiquetée "Petit-déj" ; pour matin et gouter, UNIQUEMENT une recette étiquetée "Collation" ; pour midi et soir, JAMAIS une recette étiquetée "Petit-déj" ou "Collation". S'il n'y a pas assez de recettes adaptées, crée-en une nouvelle avec la bonne étiquette plutôt que d'enfreindre la règle.
 ${prefs.txt?'Envies du couple (elles priment sur le reste ; si aucune recette disponible ne correspond, crée-en une adaptée) : '+prefs.txt+'\n':''}${(()=>{const o={};for(const d of days)if(notes[d])o[JOURS[d]]=notes[d];return Object.keys(o).length?'Notes du couple pour ces jours (adapte les plats en conséquence : sport → plus de protéines et de glucides autour de la séance, resto ou repas dehors → laisse le créneau concerné vide avec null, soirée chargée → plat rapide ou reste) : '+JSON.stringify(o)+'\n':''})()}${avoid.length?'Le couple veut changer cette journée : propose d’autres plats que ceux-ci : '+JSON.stringify(avoid)+'\n':''}${lastTxt}${autoTxt}Déjà prévus (à garder, compte-les dans les totaux) : ${JSON.stringify(fixed)}
@@ -31,7 +30,7 @@ Créneaux à remplir : ${JSON.stringify(empty)}
 Recettes disponibles (valeurs par portion) : ${JSON.stringify(lib)}
 Pour chaque créneau à remplir, choisis un plat. Privilégie les recettes disponibles qui ont des valeurs nutritionnelles et celles dont l'avis est "fav", évite celles notées "bof", varie les plats (pas deux fois le même dans une journée, au plus deux fois dans la semaine). Tu peux réutiliser le plat d'un soir le lendemain midi en "reste":true. S'il manque une recette adaptée, crée-la (au plus ${nNew} nouvelles, chacune une seule fois : pour la réutiliser, répète exactement le même "nouvelle" avec le même nom), au format ${SCHEMA}
 ${RULES}${equipTxt()}
-Réponds UNIQUEMENT en JSON : {"choix":{"<Jour|créneau>":{"id":"id d'une recette disponible","reste":false} ou {"nouvelle":{...recette...}} ou null},"commentaire":"2 phrases : kcal et protéines moyens par personne et par jour par rapport à la cible, et un conseil"}`;
+Réponds UNIQUEMENT en JSON : {"choix":{"<Jour|créneau>":{"id":"id d'une recette disponible","reste":false} ou {"nouvelle":{...recette...}} ou null},"commentaire":"2 phrases : kcal et protéines moyens par jour pour ${PERS[0].nom} et pour ${PERS[1].nom} (avec leurs parts) par rapport à leurs objectifs, et un conseil"}`;
   try{
     const o=await S.json(prompt,{signal:askCtl.signal,modelTier:'complex'});
     const ch=o&&o.choix;if(!ch||typeof ch!=='object')throw {code:'bad'};
@@ -144,7 +143,7 @@ S'il y a plus de 10 recettes, envoie-les par lots de 10 (un bloc de code par lot
 ${fmt}`;
   const have=recettes.slice(0,600).map(r=>r.nom).filter(Boolean);
   return `Tu es un chef et diététicien du sport. Écris des fiches recettes en français pour un couple qui fait de la musculation et cuisine à la maison en France ; ils mangent les mêmes plats, une portion chacun.
-Leur cible par personne et par jour : ${fmtI(CIBLE.kcal)} kcal et ${CIBLE.prot} g de protéines.
+${shareTxt()}
 Leur demande (elle prime sur le reste) : « ${wish} »
 Si le nombre de recettes n'est pas précisé, propose-en 10. Varie les plats, les ingrédients et les cuissons ; privilégie une bonne dose de protéines quand c'est cohérent avec la demande ; reste sur des ingrédients faciles à trouver en supermarché.${have.length?`
 Ils ont déjà ces recettes, ne les repropose pas : ${JSON.stringify(have)}`:''}

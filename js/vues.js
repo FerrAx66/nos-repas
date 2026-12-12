@@ -18,13 +18,16 @@ function eveBanner(skip){const now=new Date(),ti=(now.getDay()+6)%7;if(now.getHo
 let viewPref='auto',jday=null;try{viewPref=localStorage.getItem('repas-view')||'auto'}catch(e){}
 const isCompact=()=>viewPref==='grid'||(viewPref==='auto'&&window.innerWidth<900);
 const ABR={pdej:'P.-déj',matin:'Coll. matin',midi:'Midi',gouter:'Coll. aprèm',soir:'Soir'};
-const dayState=t=>{return t.kcal===0&&t.prot===0?'na':t.prot>=CIBLE.prot*.95&&Math.abs(t.kcal-CIBLE.kcal)<=CIBLE.kcal*.1?'ok':t.prot<CIBLE.prot*.95?'lo':'hi'};
+const dayState=t=>{const a=[0,1].map(i=>persState(t,i));return a.includes('na')?'na':a.includes('lo')?'lo':a.includes('hi')?'hi':'ok'};
+const ini=i=>esc(String(PERS[i].nom).slice(0,2));
+function persBars(t,full){return PERS.map((c,i)=>{const x=persT(t,i),pk=Math.min(100,x.kcal/c.kcal*100),pp=Math.min(100,x.prot/c.prot*100),okP=x.prot>=c.prot*.95,over=x.kcal>c.kcal*1.1;
+  return `<div class="pbar"><small class="pbn">${esc(c.nom)}${full?` · ${fmtP(shareOf(i))} portion`:''}</small><div class="mt${over?' over':''}"><span><b>${fmtI(x.kcal)}</b> / ${fmtI(c.kcal)} kcal</span><i><s style="width:${pk}%"></s></i></div><div class="mt pr${okP?' ok':''}"><span><b>${fmtI(x.prot)}</b> / ${c.prot} g prot.${okP?' ✓':''}</span><i><s style="width:${pp}%"></s></i></div></div>`}).join('')}
 const shortName=n=>{const w=String(n).replace(/[,(].*$/,'').split(/\s+/).filter(x=>!/^(de|du|des|la|le|les|au|aux|et|à|d'|l')$/i.test(x));return w.slice(0,2).join(' ')};
 const miniDish=r=>thumb(r);
 function renderPlan(v){
   const today=key(new Date());let n=0;const old=v.querySelector('.week'),sl=old?old.scrollLeft:0,cmp=isCompact(),nb=Object.keys(plan).length;
   const vis=slotsShown();
-  const tools=`<div class="sum"><span class="tools">${S?'<button class="pill hot" data-a="propw">Proposer la semaine</button>':''}<button class="pill" data-a="cib">${fmtI(CIBLE.kcal)} kcal · ${CIBLE.prot} g</button></span><button class="pill more" data-a="more" aria-label="Plus d’options">⋯</button>${cmp?'':'<span class="scb"><button data-a="scl" data-s="-1" aria-label="Jours précédents">‹</button><button data-a="scl" data-s="1" aria-label="Jours suivants">›</button></span>'}</div>`;
+  const tools=`<div class="sum"><span class="tools">${S?'<button class="pill hot" data-a="propw">Proposer la semaine</button>':''}<button class="pill" data-a="cib">${PERS.map(p=>fmtI(p.kcal)).join(' / ')} kcal</button></span><button class="pill more" data-a="more" aria-label="Plus d’options">⋯</button>${cmp?'':'<span class="scb"><button data-a="scl" data-s="-1" aria-label="Jours précédents">‹</button><button data-a="scl" data-s="1" aria-label="Jours suivants">›</button></span>'}</div>`;
   if(cmp){
     let h='<div class="wg" role="grid"><div class="wg-c"></div>'+JOURS.map((j,d)=>{const dt=addD(week,d);return `<button class="wg-d${key(dt)===today?' now':''}${notes[d]?' nt':''}" style="${sw(d)}" data-a="jour" data-d="${d}" data-dh="${d}" aria-label="Journée du ${j} ${fmtD(dt)}${notes[d]?' : '+esc(notes[d]):''}"><b>${j.slice(0,3)}</b><span>${dt.getDate()}</span></button>`}).join('');
     for(const [m,lab,sn] of vis){
@@ -34,8 +37,8 @@ function renderPlan(v){
         const rp=repOf(d,m);
         return `<button class="wg-x full${s.reste?' rs':''}${rp?' rpl':''}${pop(d+'_'+m)}" style="${sw(d)}" data-a="slot" data-d="${d}" data-m="${m}" aria-label="${j} ${lab} : ${esc(r?r.nom:s.texte)}">${persOf(s)!==2?`<i class="pb">${persOf(s)}p</i>`:''}${r?(r.photo?miniDish(r):''):'<span class="tx">✎</span>'}<small lang="fr">${esc(shortName(r?r.nom:s.texte||'?'))}</small>${rp?`<b class="rpn">${esc(shortName(rp.nom))}</b>`:''}</button>`}).join('');
     }
-    h+='<div class="wg-l tl">kcal<br>prot.</div>'+JOURS.map((j,d)=>{const t=jour(d);return `<button class="wg-t ${dayState(t)}" data-a="jour" data-d="${d}"><b>${t.kcal?fmtP(Math.round(t.kcal/100)/10)+'k':'–'}</b><span>${t.prot?fmtI(t.prot)+'g':''}</span></button>`}).join('')+'</div>';
-    v.innerHTML=eveBanner()+tipCard()+tools+(nb||!db?'':emptyWeek())+h+`<p class="hint" style="margin-top:8px">Pastilles du bas : vert dans la cible, orange kcal à revoir, rouge protéines insuffisantes.</p>`;
+    h+='<div class="wg-l tl">kcal<br>prot.<br><small>par pers.</small></div>'+JOURS.map((j,d)=>{const t=jour(d);return `<button class="wg-t pp2 ${dayState(t)}" data-a="jour" data-d="${d}" aria-label="${JOURS[d]} : ${PERS.map((c,i)=>{const x=persT(t,i);return esc(c.nom)+' '+fmtI(x.kcal)+' kcal, '+fmtI(x.prot)+' g'}).join(' ; ')}">${[0,1].map(i=>{const x=persT(t,i);return `<span class="pp ${persState(t,i)}"><em>${ini(i)}</em><b>${t.kcal?fmtP(Math.round(x.kcal/100)/10)+'k':'–'}</b><span>${t.prot?fmtI(x.prot)+'g':''}</span></span>`}).join('')}</button>`}).join('')+'</div>';
+    v.innerHTML=eveBanner()+tipCard()+tools+(nb||!db?'':emptyWeek())+h+`<p class="hint" style="margin-top:8px">Pastilles du bas, une par personne (${PERS.map((c,i)=>ini(i)+' = '+esc(c.nom)).join(', ')}) : vert dans la cible, orange kcal à revoir, rouge protéines insuffisantes.</p>`;
   }else{
     v.innerHTML=eveBanner()+tipCard()+tools+(nb||!db?'':emptyWeek())+'<div class="week" id="wkg">'+JOURS.map((j,d)=>{
       const dt=addD(week,d),now=key(dt)===today,t=jour(d);
@@ -45,15 +48,14 @@ function renderPlan(v){
         const body=r?`${r.photo?firstIco(r):''}<em>${esc(r.nom)}</em>${nu&&nu.kcal?`<span class="tag">${fmtI(nu.kcal)} kcal · ${fmtI(nu.prot)} g prot.</span>`:''}`:s.recetteId?'<em class="vide">Recette supprimée</em>':`<em>${esc(s.texte)}</em><span class="tag">${nu?fmtI(nu.kcal)+' kcal · '+fmtI(nu.prot)+' g prot.':'texte libre'}</span>`;
         const rp=repOf(d,m);
         return `<button class="slot${sn?' sn':''} full${r&&r.photo?' hp':''}${rp?' rpl':''}${pop(d+'_'+m)}" data-a="slot" data-d="${d}" data-m="${m}"><i>${lab}${s.reste?' <b class="rb">reste</b>':''}${persOf(s)!==2?` <b class="rb">${persOf(s)} pers.</b>`:''}</i>${body}${rp?`<em class="rpn">→ ${esc(rp.nom)}</em>`:''}</button>`}).join('');
-      const pk=Math.min(100,t.kcal/CIBLE.kcal*100),pp=Math.min(100,t.prot/CIBLE.prot*100),okP=t.prot>=CIBLE.prot*.95,over=t.kcal>CIBLE.kcal*1.1;
       return `<section class="col${now?' now':''}" style="${sw(d)}"><h3 data-dh="${d}">${j}<span>${fmtD(dt)}</span>${now?'<u>Aujourd’hui</u>':''}</h3>${notes[d]?`<button class="cnote" data-a="note" data-d="${d}">✎ ${esc(notes[d])}</button>`:''}${slots}
-      <div class="tot"><div class="mt${over?' over':''}"><span><b>${fmtI(t.kcal)}</b> / ${fmtI(CIBLE.kcal)} kcal</span><i><s style="width:${pk}%"></s></i></div><div class="mt pr${okP?' ok':''}"><span><b>${fmtI(t.prot)}</b> / ${CIBLE.prot} g prot.${okP?' ✓':''}</span><i><s style="width:${pp}%"></s></i></div><small class="dsm">par personne</small>
+      <div class="tot">${persBars(t,false)}
       <button class="prop" data-a="jour" data-d="${d}">Ouvrir la journée</button></div></section>`}).join('')+'</div>';
     const g=$('#wkg'),nw=g.querySelector('.now');
     if(scrollTo){scrollTo=false;g.scrollLeft=nw?nw.offsetLeft-g.offsetLeft-2:0}else g.scrollLeft=sl;
     g.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft')g.scrollBy({left:(e.key==='ArrowRight'?1:-1)*g.clientWidth*.8,behavior:'smooth'})};g.tabIndex=0;
   }
-  v.insertAdjacentHTML('beforeend',`<p class="hint">${n} repas planifiés, pour deux sauf indication ; valeurs par personne.</p>`);
+  v.insertAdjacentHTML('beforeend',`<p class="hint">${n} repas planifiés, pour deux sauf indication ; chaque plat est partagé ${pctOf(0)} % / ${pctOf(1)} % (${esc(PERS[0].nom)} / ${esc(PERS[1].nom)}).</p>`);
 }
 const emptyWeek=()=>emptyState('Semaine vide',S?'Touchez « Proposer la semaine » : Claude peut aussi reprendre des plats de la semaine dernière.':'Ajoutez des repas avec les +.','',1);
 /* astuces des gestes, montrées une fois */
@@ -70,15 +72,15 @@ function renderJour(v){
   const todayI=(new Date().getDay()+6)%7,isCur=key(week)===key(monday(new Date()));
   const eve=new Date().getHours()>=18&&todayI<6;
   if(jday==null)jday=isCur?(eve?todayI+1:todayI):0;
-  const d=jday,dt=addD(week,d),t=jour(d),items=dayItems(d),rk=CIBLE.kcal-t.kcal,rp=CIBLE.prot-t.prot;
+  const d=jday,dt=addD(week,d),t=jour(d),items=dayItems(d);
   const nd=d+1,nItems=nd<7?dayItems(nd):[];
   const auto=nd<7?autoPrep(nd):[],cp=cookPlan('w'),vis=slotsShown();
   const pk=key(week)+'_'+nd,pd=prepDoc[pk];
   v.innerHTML=eveBanner(d)+`<div class="jd-days">${JOURS.map((j,i)=>{const x=addD(week,i);return `<button data-a="jsel" data-d="${i}" data-dh="${i}" aria-pressed="${i===d}" class="${isCur&&i===todayI?'tdy':''}" style="${sw(i)}"><b>${j.slice(0,3)}</b><span>${x.getDate()}</span></button>`}).join('')}</div>
   ${isCur&&eve&&d===todayI+1?`<p class="note" style="margin:0 0 10px">C’est le soir : voici demain, avec ce qu’il faut préparer ce soir en bas de page.</p>`:''}<section class="jd-hero" style="${sw(d)}"><div class="jd-ttl"><h2>${JOURS[d]} ${fmtD(dt)}</h2>${isCur&&d===todayI?'<u>Aujourd’hui</u>':''}</div>
   <button class="jnote${notes[d]?' on':''}" data-a="note" data-d="${d}">${notes[d]?'✎ '+esc(notes[d]):'+ Note du jour (sport, resto, invités…)'}</button>
-  <div class="td-t"><div class="mt"><span><b>${fmtI(t.kcal)}</b> / ${fmtI(CIBLE.kcal)} kcal</span><i><s style="width:${Math.min(100,t.kcal/CIBLE.kcal*100)}%"></s></i></div><div class="mt pr${rp<=CIBLE.prot*.05?' ok':''}"><span><b>${fmtI(t.prot)}</b> / ${CIBLE.prot} g prot.</span><i><s style="width:${Math.min(100,t.prot/CIBLE.prot*100)}%"></s></i></div>
-  <p>${!t.kcal?'Rien de chiffré pour l’instant.':(rp<=CIBLE.prot*.05?'Cible protéines atteinte ✓':`Il manque ${fmtI(rp)} g de protéines`)+(rk>0?` · reste ${fmtI(rk)} kcal`:rk<-CIBLE.kcal*.1?` · ${fmtI(-rk)} kcal au-dessus`:'')}</p></div>
+  <div class="td-t">${persBars(t,true)}
+  <p>${!t.kcal?'Rien de chiffré pour l’instant.':PERS.map((c,i)=>{const x=persT(t,i),rp=c.prot-x.prot,rk=c.kcal-x.kcal;return `<b>${esc(c.nom)}</b> : `+(rp<=c.prot*.05?'protéines ✓':`il manque ${fmtI(rp)} g de protéines`)+(rk>0?` · reste ${fmtI(rk)} kcal`:rk<-c.kcal*.1?` · ${fmtI(-rk)} kcal au-dessus`:'')}).join('<br>')}</p></div>
   ${vis.every(([m])=>plan[d+'_'+m])?'<p class="jd-done">✓ Journée complète</p>':S?`<button class="btn" style="width:100%;margin-top:10px" data-a="prop" data-d="${d}">${items.length?'Compléter la journée avec Claude':'Proposer la journée avec Claude'}</button>`:''}</section>
   <div class="sech"><h3 class="sec">Au menu</h3>${items.length?`<button class="btn d sm" data-a="clrday" data-d="${d}">Vider la journée</button>`:''}</div><div class="jd-meals">${vis.map(([m,lab])=>{const s=plan[d+'_'+m],r=s&&s.recetteId&&rec(s.recetteId),nu=slotNut(s),c=cp.get(d+'_'+m),cook=c&&c.p&&c.p!==2?c.p:0;
     if(!s)return `<button class="jd-m empty" data-a="slot" data-d="${d}" data-m="${m}"><i>${lab}</i><span>+ Ajouter</span></button>`;
