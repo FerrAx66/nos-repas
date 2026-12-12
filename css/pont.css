@@ -89,3 +89,9 @@ html.gated body{overflow:hidden}
 .parts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;grid-column:1/-1}
 .parts>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
 .parts b{font-size:13px}.parts span{font-size:12px}.parts small{font-size:11px;color:var(--mute)}
+.plate{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.plate .pl-h,.plate .pl-r{display:grid;grid-template-columns:1fr 92px 92px;gap:8px;align-items:center;padding:7px 12px}
+.plate .pl-h{background:color-mix(in srgb,var(--ink) 6%,var(--card));font-size:13px}
+.plate .pl-h b{display:flex;flex-direction:column;text-align:right}.plate .pl-h small{font-weight:600;color:var(--mute);font-size:11px}
+.plate .pl-r{border-top:1px solid var(--line);font-size:13.5px}
+.plate .pl-r em{font-style:normal;font-weight:700;text-align:right}

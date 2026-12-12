@@ -12,12 +12,19 @@ let PERS=[{nom:'Axel',kcal:2200,prot:140},{nom:'Aurore',kcal:1600,prot:120}];
 const shareOf=i=>2*PERS[i].kcal/(PERS[0].kcal+PERS[1].kcal);
 const persT=(t,i)=>({kcal:t.kcal*shareOf(i),prot:t.prot*shareOf(i)});
 const pctOf=i=>Math.round(shareOf(i)*50);
+/* affichage : la portion de la 1re personne sert de base (1), la 2e en mange kAu */
+const kAu=()=>PERS[1].kcal/PERS[0].kcal;
+const fmtK=v=>(Math.round(v*100)/100).toLocaleString("fr-FR");
+const pOf=i=>i?kAu():1;
+const axN=nu=>nu?{kcal:(+nu.kcal||0)*shareOf(0),prot:(+nu.prot||0)*shareOf(0),gluc:(+nu.gluc||0)*shareOf(0),lip:(+nu.lip||0)*shareOf(0)}:nu;
+const nutTxt=nu=>fmtI(nu.kcal*shareOf(0))+' kcal · '+fmtI(nu.prot*shareOf(0))+' g prot.';
+const baseTxt=()=>`valeurs pour la portion de ${PERS[0].nom} ; ${PERS[1].nom} en mange ${fmtK(kAu())}`;
 /* cible en portions standard : moyenne des kcal, protéines suffisantes pour les deux */
 function syncCible(){CIBLE={kcal:Math.round((PERS[0].kcal+PERS[1].kcal)/2),prot:Math.ceil(Math.max(PERS[0].prot/shareOf(0),PERS[1].prot/shareOf(1)))}}
 syncCible();
 const persState=(t,i)=>{const x=persT(t,i),c=PERS[i];return t.kcal===0&&t.prot===0?'na':x.prot>=c.prot*.95&&Math.abs(x.kcal-c.kcal)<=c.kcal*.1?'ok':x.prot<c.prot*.95?'lo':'hi'};
 const persTxt=()=>PERS.map(p=>`${p.nom} : ${p.kcal} kcal et ${p.prot} g de protéines`).join(' ; ');
-const shareTxt=()=>`Ils mangent les mêmes plats, cuisinés pour deux (2 portions standard par plat), mais se partagent chaque plat selon leurs objectifs : ${PERS[0].nom} en mange ${fmtP(shareOf(0))} portion et ${PERS[1].nom} ${fmtP(shareOf(1))} portion. Objectifs par jour : ${persTxt()}. Les valeurs des recettes sont pour UNE portion standard : par jour, en portions standard, vise environ ${CIBLE.kcal} kcal et au moins ${CIBLE.prot} g de protéines, ce qui donne à chacun son objectif.`;let placard=new Set();
+const shareTxt=()=>`Ils mangent les mêmes plats, cuisinés pour deux (2 portions standard par plat), mais se partagent chaque plat selon leurs objectifs (${PERS[1].nom} mange ${fmtK(kAu())} fois la part de ${PERS[0].nom}, soit ${pctOf(0)} % / ${pctOf(1)} % du plat). Objectifs par jour : ${persTxt()}. Les valeurs des recettes sont pour UNE portion standard : par jour, en portions standard, vise environ ${CIBLE.kcal} kcal et au moins ${CIBLE.prot} g de protéines, ce qui donne à chacun son objectif.`;let placard=new Set();
 const AVIS={fav:'On adore',ok:'Bien',bof:'Bof'};
 const TAGS=['Rapide','Végé','Collation','Petit-déj','Batch cooking','Riche en protéines','Air fryer','Dessert'];
 /* équipement de cuisine : Claude en tient compte dans toutes les recettes qu'il écrit */

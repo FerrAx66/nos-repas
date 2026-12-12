@@ -51,7 +51,7 @@ function drawPend(){
   const P=pend,byDay={};for(const it of P.items)(byDay[it.d]=byDay[it.d]||[]).push(it);
   const html=Object.keys(byDay).sort((a,b)=>a-b).map(d=>{const t=jour(+d);for(const it of byDay[d]){const nu=pendNut(it);if(nu){t.kcal+=+nu.kcal||0;t.prot+=+nu.prot||0}}
     return `<div class="pv"><div class="pv-h"><b>${JOURS[d]}</b><span>${fmtI(t.kcal)} kcal · ${fmtI(t.prot)} g prot.</span></div>${REPAS.map(([m,lab])=>{const it=byDay[d].find(x=>x.m===m);if(!it)return '';const r=it.id?rec(it.id):P.news[it.nk],nu=pendNut(it);
-      return `<div class="pv-r"><i>${lab}</i><span>${esc(r.nom)}${it.id?'':' <b class="nw">nouvelle</b>'}${it.reste?' <b class="rb">reste</b>':''}</span><small>${nu?fmtI(nu.kcal)+' kcal · '+fmtI(nu.prot)+' g':''}</small></div>`}).join('')}</div>`}).join('');
+      return `<div class="pv-r"><i>${lab}</i><span>${esc(r.nom)}${it.id?'':' <b class="nw">nouvelle</b>'}${it.reste?' <b class="rb">reste</b>':''}</span><small>${nu?nutTxt(nu):''}</small></div>`}).join('')}</div>`}).join('');
   open(`<h2>Proposition de Claude</h2>${P.comment?`<p class="note">${esc(P.comment)}</p>`:''}${P.items.some(it=>it.reste&&it.m==='midi')||P.nextMon?`<p class="note">Midis en reste : cuisinez en double les dîners de la veille${P.nextMon?' (le reste du dimanche soir est aussi mis lundi prochain midi)':''}. Les courses en tiennent compte.</p>`:''}${P.dropped?`<p class="note warn">${P.dropped} créneau${P.dropped>1?'x laissés':' laissé'} vide${P.dropped>1?'s':''} : Claude avait choisi un plat qui ne correspond pas au créneau (étiquettes Petit-déj ou Collation). Remplis-${P.dropped>1?'les':'le'} à la main ou demande une autre proposition.</p>`:''}<div class="pvl">${html}</div><p class="hint">Rien n’est encore enregistré. Totaux par personne, avec les repas déjà prévus.</p>
   <div class="row"><button class="btn g" data-a="close">Annuler</button><button class="btn g" data-a="pagain">Autre proposition</button><button class="btn" data-a="pok">Valider</button></div>`,'fw');
 }
@@ -185,7 +185,7 @@ function bulkPreview(){
   const nNew=bulkList.filter(x=>!x.dup).length;
   open(`<h2>${bulkList.length} recette${bulkList.length>1?'s':''} trouvée${bulkList.length>1?'s':''}</h2>
   <p class="hint" style="margin-top:0">Décoche celles que tu ne veux pas.${bulkList.length-nNew?` Celles qui portent le même nom qu’une recette existante sont décochées.`:''} Tu pourras modifier chaque fiche ensuite.</p>
-  <div class="bkl">${bulkList.map((x,i)=>{const nu=x.r.nutri;return `<label class="bk-it"><input type="checkbox" data-bk="${i}"${x.dup?'':' checked'}><span><b>${esc(x.r.nom)}</b><small>${[x.r.temps,nu&&nu.kcal?fmtI(nu.kcal)+' kcal · '+fmtI(nu.prot)+' g prot.':'',x.r.ingredients.length+' ingrédient'+(x.r.ingredients.length>1?'s':''),x.dup?'déjà dans vos recettes':''].filter(Boolean).map(esc).join(' · ')}</small></span></label>`}).join('')}</div>
+  <div class="bkl">${bulkList.map((x,i)=>{const nu=x.r.nutri;return `<label class="bk-it"><input type="checkbox" data-bk="${i}"${x.dup?'':' checked'}><span><b>${esc(x.r.nom)}</b><small>${[x.r.temps,nu&&nu.kcal?nutTxt(nu):'',x.r.ingredients.length+' ingrédient'+(x.r.ingredients.length>1?'s':''),x.dup?'déjà dans vos recettes':''].filter(Boolean).map(esc).join(' · ')}</small></span></label>`}).join('')}</div>
   <div class="row"><button class="btn g" data-a="bulk">Retour</button><button class="btn" data-a="bksave">Ajouter les recettes cochées</button></div>`,'fw');
 }
 async function bulkSave(){

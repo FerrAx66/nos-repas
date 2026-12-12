@@ -70,15 +70,19 @@ $('#pn').addEventListener('input',ev=>{const t=ev.target;if(!edit)return;
 
 /* ---------- fiche ---------- */
 function nutriBlock(r){
-  const nu=r.nutri;
+  const nu=r.nutri&&r.nutri.kcal?axN(r.nutri):r.nutri;
   if(!nu||!nu.kcal)return `<div class="nut empty-n"><p>Pas encore de valeurs nutritionnelles.</p>${S?`<button class="btn g" data-a="fixnut" data-id="${esc(r.id)}">Estimer avec Claude</button>`:''}</div>`;
   const tot=(nu.prot*4+nu.gluc*4+nu.lip*9)||1,row=(k,lab,g,col)=>`<div class="mac ${k}"><span>${lab}</span><b>${fmtI(g)} g</b><i><s style="width:${Math.round(g*(k==='lip'?9:4)/tot*100)}%;background:${col}"></s></i></div>`;
-  return `<div class="nut"><div class="kc"><b>${fmtI(nu.kcal)}</b><span>kcal par portion</span></div>
+  return `<div class="nut"><div class="kc"><b>${fmtI(nu.kcal)}</b><span>kcal · portion ${esc(PERS[0].nom)}</span></div>
   <div class="pro"><b>${fmtI(nu.prot)} g</b><span>protéines</span></div>
-  <div class="macs">${row('prot','Protéines',nu.prot,'#e8432e')}${row('gluc','Glucides',nu.gluc,'#f6b21b')}${row('lip','Lipides',nu.lip,'#1f9e8f')}</div></div><div class="parts">${PERS.map((c,i)=>`<div><b>${esc(c.nom)}</b><span>${fmtP(shareOf(i))} portion · ${fmtI(nu.kcal*shareOf(i))} kcal · ${fmtI(nu.prot*shareOf(i))} g prot.</span><small>${Math.round(nu.kcal*shareOf(i)/c.kcal*100)} % de son objectif kcal</small></div>`).join('')}</div><p class="hint">Valeurs estimées, par portion standard (le plat en compte deux, partagées ${pctOf(0)} % / ${pctOf(1)} %). ${nu.kcal?fmtP(nu.prot/nu.kcal*100)+' g de protéines pour 100 kcal.':''}</p>`;
+  <div class="macs">${row('prot','Protéines',nu.prot,'#e8432e')}${row('gluc','Glucides',nu.gluc,'#f6b21b')}${row('lip','Lipides',nu.lip,'#1f9e8f')}</div></div><div class="parts">${PERS.map((c,i)=>{const f=pOf(i);return `<div><b>${esc(c.nom)} · ${fmtK(f)} portion</b><span>${fmtI(nu.kcal*f)} kcal · ${fmtI(nu.prot*f)} g prot.</span><small>${Math.round(nu.kcal*f/c.kcal*100)} % de son objectif kcal</small></div>`}).join('')}</div><p class="hint">Valeurs estimées. Base : la portion de ${esc(PERS[0].nom)} ; ${esc(PERS[1].nom)} en mange ${fmtK(kAu())} (le plat cuisiné pour deux couvre les deux assiettes). ${nu.kcal?fmtP(nu.prot/nu.kcal*100)+' g de protéines pour 100 kcal.':''}</p>`;
 }
 function durM(t){const x=String(t);let m=x.match(/(\d+)\s*h(?:eures?)?(?:\s*(\d{1,2})(?:\s*(?:min|mn))?)?(?![a-zà-ü])/i);if(m)return {s:(+m[1])*3600+(+(m[2]||0))*60,t:m[0].trim()};m=x.match(/(\d+(?:[.,]\d+)?)\s*(?:minutes?|min|mn)(?![a-z])/i);if(m)return {s:Math.round(num(m[1])*60),t:m[0].trim()};return null}
 const durOf=t=>(durM(t)||{s:0}).s;
+/* quantités dans l'assiette de chacun, pour un plat cuisiné pour deux */
+function plateBlock(r){const ig=(r.ingredients||[]).filter(i=>num(i.qte));if(!ig.length||fscale!==2)return '';
+  const q=(i,s)=>{const sv=fscale;fscale=s;const o=scaledQ(i,r);fscale=sv;return o};
+  return `<h3 class="sec">Dans l’assiette</h3><div class="plate"><div class="pl-h"><span></span>${PERS.map((c,i)=>`<b>${esc(c.nom)}<small>${fmtK(pOf(i))} portion</small></b>`).join('')}</div>${ig.map(i=>`<div class="pl-r"><span>${esc(i.nom)}</span>${[0,1].map(k=>`<em>${esc(q(i,shareOf(k)))}</em>`).join('')}</div>`).join('')}</div><p class="hint">Pour servir : partagez le plat cuisiné selon ces quantités (${pctOf(0)} % / ${pctOf(1)} %).</p>`}
 function scaledQ(i,r){const base=num(r.portions)||2,f=(fscale||base)/base,n=num(i.qte);if(!n)return [i.qte,i.unite].filter(Boolean).join(' ');const v=n*f,met=['g','ml'].includes(unitOf(i.unite)[0])&&String(i.unite).trim();
   return [met?fmtP(v<10?Math.round(v*2)/2:Math.round(v)):v<10?fmtF(v):fmtI(Math.round(v)),i.unite].filter(Boolean).join(' ')}
 function openFiche(id){
@@ -88,7 +92,7 @@ function openFiche(id){
   <div class="avis">${Object.entries(AVIS).map(([k,l])=>`<button data-a="avis" data-v="${k}" data-id="${esc(r.id)}" aria-pressed="${r.avis===k}">${k==='fav'?'♥ ':''}${l}</button>`).join('')}</div>
   <div class="chips">${r.temps?`<span class="chip">${esc(r.temps)}</span>`:''}${(r.tags||[]).map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</div>${nutriBlock(r)}
   <div class="sech"><h3 class="sec">Ingrédients</h3><div class="stp sm"><button data-a="fsc" data-s="-1" data-id="${esc(r.id)}" aria-label="Moins de personnes">−</button><b>${fmtI(fscale)} pers.</b><button data-a="fsc" data-s="1" data-id="${esc(r.id)}" aria-label="Plus de personnes">+</button></div></div>
-  <div class="ings">${(r.ingredients||[]).map(i=>`<div class="ig">${icon(i)}<span>${i.qte||i.unite?`<b>${esc(scaledQ(i,r))}</b>`:''}${esc(i.nom)}</span></div>`).join('')||'<p class="empty">Pas encore d’ingrédients.</p>'}</div>
+  <div class="ings">${(r.ingredients||[]).map(i=>`<div class="ig">${icon(i)}<span>${i.qte||i.unite?`<b>${esc(scaledQ(i,r))}</b>`:''}${esc(i.nom)}</span></div>`).join('')||'<p class="empty">Pas encore d’ingrédients.</p>'}</div>${plateBlock(r)}
   ${st.length?`<div class="sech"><h3 class="sec">Préparation</h3><button class="btn g sm" data-a="cook" data-id="${esc(r.id)}">Mode cuisine</button></div><ol class="steps">${st.map(x=>{const s=durOf(x);return `<li><span>${esc(x)}${s?` <button class="tmb" data-a="tmr" data-s="${s}" data-l="${esc(r.nom)}">Minuteur ${esc(durM(x).t)}</button>`:''}</span></li>`}).join('')}</ol>`:''}
   ${r.notes?`<h3 class="sec">Astuce</h3><p class="note">${esc(r.notes)}</p>`:''}
   ${httpsUrl(r.source)?`<a class="srcl" href="${esc(httpsUrl(r.source))}" target="_blank" rel="noopener noreferrer">${/tiktok\./i.test(r.source)?'Voir la vidéo TikTok':/instagram\./i.test(r.source)?'Voir la publication Instagram':/youtu/i.test(r.source)?'Voir la vidéo YouTube':'Voir la recette d’origine'} ↗</a>`:''}
